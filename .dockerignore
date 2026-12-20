@@ -41,8 +41,8 @@ coverage
 # Private Data, Vector Storage & Logs
 /data
 /uploads
-apps/ai-engine/data
-apps/api/uploads
+ai-engine/data
+backend/uploads
 qdrant_storage
 private_data
 backups

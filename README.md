@@ -4,9 +4,9 @@ Multi-agent enterprise intelligence, grounded RAG knowledge engine, predictive M
 
 ## Architecture
 
-- **`apps/web`** — React 19, TypeScript, Vite, Tailwind CSS, Recharts, Socket.IO client
-- **`apps/api`** — Node.js 24, Express, TypeScript, Mongoose (MongoDB Atlas), Redis/Memory L1 cache, Socket.IO, JWT + RBAC, immutable audit trail
-- **`apps/ai-engine`** — Python 3.12, FastAPI, LangGraph (`Master -> Specialist -> Verifier`), Embedded Qdrant + BM25 Hybrid RAG, Gemini/OpenAI multi-provider router, Scikit-learn + XGBoost ML pipelines
+- **`frontend`** — React 19, TypeScript, Vite, Tailwind CSS, Recharts, Socket.IO client
+- **`backend`** — Node.js 24, Express, TypeScript, Mongoose (MongoDB Atlas), Redis/Memory L1 cache, Socket.IO, JWT + RBAC, immutable audit trail
+- **`ai-engine`** — Python 3.12, FastAPI, LangGraph (`Master -> Specialist -> Verifier`), Embedded Qdrant + BM25 Hybrid RAG, Gemini/OpenAI multi-provider router, Scikit-learn + XGBoost ML pipelines
 - **`packages/shared-types`** — Shared TypeScript DTOs and RBAC contracts
 
 ## 5-Layer Accuracy Guarantee
@@ -22,7 +22,7 @@ Multi-agent enterprise intelligence, grounded RAG knowledge engine, predictive M
 1. Copy `.env.example` to `.env` and add optional `MONGODB_URI`, `REDIS_URL`, `GEMINI_API_KEY`, and `OPENAI_API_KEY`.
 2. Start AI Engine (`http://127.0.0.1:8010`):
    ```powershell
-   cd apps/ai-engine
+   cd ai-engine
    .\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8010
    ```
 3. Start Core API (`http://localhost:4100`): `pnpm --filter @resolveai/api dev`

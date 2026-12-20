@@ -31,8 +31,8 @@ jobs:
         with:
           python-version: "3.12"
       - name: Install AI Engine dependencies
-        working-directory: apps/ai-engine
+        working-directory: ai-engine
         run: uv pip install --system -e ".[dev]"
       - name: Run Pytest suite
-        working-directory: apps/ai-engine
+        working-directory: ai-engine
         run: pytest -v

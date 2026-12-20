@@ -36,8 +36,8 @@ serviceAccountKey*.json
 # Local Data, Vector Storage & ML Artifacts
 /data/
 /uploads/
-/apps/ai-engine/data/
-/apps/api/uploads/
+/ai-engine/data/
+/backend/uploads/
 qdrant_storage/
 private_data/
 backups/
