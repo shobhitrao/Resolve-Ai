@@ -1,5 +1,6 @@
 # ⚡ ResolveAI — Enterprise AI Workforce
 
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-Open%20ResolveAI-6366F1?style=for-the-badge&logo=vercel&logoColor=white)](https://resolve-ai-wheat-phi.vercel.app/)
 [![CI](https://github.com/shobhitrao/Resolve-Ai/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/shobhitrao/Resolve-Ai/actions/workflows/ci.yml)
 
 <p align="center">
@@ -460,7 +461,6 @@ ResolveAI is designed around the following engineering principles:
 - [ ] Expanded enterprise integrations
 - [ ] Advanced model evaluation and benchmarking
 
-
 ---
 
 ## 🧪 Continuous Integration
@@ -471,4 +471,4 @@ The GitHub Actions workflow checks the shared TypeScript package, builds and tes
 
 ## 📄 License
 
-A license has not yet been specified in this repository. Until a license file is added, do not assume that the code is available for reuse, modification, or redistribution.
+This project is licensed under the [MIT License](LICENSE).
