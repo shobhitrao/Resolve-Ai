@@ -1,0 +1,50 @@
+services:
+  - type: web
+    name: resolveai-ai-engine
+    runtime: docker
+    dockerfilePath: ./infra/Dockerfile.ai-engine
+    dockerContext: .
+    plan: starter
+    healthCheckPath: /health
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: AI_ENGINE_HOST
+        value: 0.0.0.0
+      - key: AI_ENGINE_PORT
+        value: "8000"
+      - key: QDRANT_PATH
+        value: /app/data/qdrant
+      - key: AI_INTERNAL_SECRET
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: OPENAI_API_KEY
+        sync: false
+
+  - type: web
+    name: resolveai-api
+    runtime: docker
+    dockerfilePath: ./infra/Dockerfile.api
+    dockerContext: .
+    plan: starter
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: "4000"
+      - key: CORS_ORIGIN
+        sync: false
+      - key: MONGODB_URI
+        sync: false
+      - key: REDIS_URL
+        sync: false
+      - key: JWT_ACCESS_SECRET
+        sync: false
+      - key: JWT_REFRESH_SECRET
+        sync: false
+      - key: AI_ENGINE_URL
+        sync: false
+      - key: AI_INTERNAL_SECRET
+        sync: false
