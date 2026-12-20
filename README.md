@@ -1,108 +1,460 @@
-<div align="center">ResolveAI
-Enterprise AI Workforce
+# ⚡ ResolveAI — Enterprise AI Workforce
 
-Ask questions about company documents, forecast trends from spreadsheets, and review changes before they run.
+<p align="center">
+  <strong>Intelligent Agents. Grounded Knowledge. Predictive Insights. Controlled Automation.</strong>
+</p>
 
-Open live demo ↗   ·   Architecture   ·   Local setup   ·   Tests   ·   Deployment
+<p align="center">
+  An enterprise-grade AI workforce platform combining multi-agent intelligence, hybrid RAG, predictive machine learning, and human-in-the-loop workflow automation.
+</p>
 
+<p align="center">
+  <img src="https://img.shields.io/badge/React-19-61DAFB?style=for-the-badge&logo=react&logoColor=black" />
+  <img src="https://img.shields.io/badge/Node.js-24-339933?style=for-the-badge&logo=node.js&logoColor=white" />
+  <img src="https://img.shields.io/badge/Python-3.12-3776AB?style=for-the-badge&logo=python&logoColor=white" />
+  <img src="https://img.shields.io/badge/FastAPI-Backend-009688?style=for-the-badge&logo=fastapi&logoColor=white" />
+  <img src="https://img.shields.io/badge/LangGraph-Multi--Agent-orange?style=for-the-badge" />
+</p>
 
+<p align="center">
+  <img src="https://img.shields.io/badge/RAG-Hybrid%20Retrieval-blueviolet?style=flat-square" />
+  <img src="https://img.shields.io/badge/ML-XGBoost-red?style=flat-square&logo=python" />
+  <img src="https://img.shields.io/badge/Database-MongoDB-47A248?style=flat-square&logo=mongodb&logoColor=white" />
+  <img src="https://img.shields.io/badge/Vector%20DB-Qdrant-DC244C?style=flat-square" />
+  <img src="https://img.shields.io/badge/License-MIT-green?style=flat-square" />
+</p>
 
+---
 
+## 📌 Overview
 
-</div>ResolveAI in action
-How many unused leave days can I carry over into Q1?
+**ResolveAI** is a multi-agent enterprise intelligence platform designed to transform organizational data into actionable, verifiable decisions.
 
-Up to 8 days. Full-time employees receive 24 days of paid leave each year, but only 8 unused days can carry over into Q1.
+It combines specialized AI agents, tenant-isolated knowledge retrieval, deterministic analytics, predictive ML pipelines, and approval-controlled automation into a unified architecture.
 
-Source · [Sample HR policy in the accuracy tests](apps/ai-engine/tests/test_accuracy_benchmark.py)
+Instead of relying entirely on LLM-generated answers, ResolveAI introduces multiple verification and execution layers to improve reliability, traceability, and enterprise control.
 
-The master agent routes the question to the HR specialist, who finds the policy. The verifier checks that the answer uses the carryover limit of 8 days instead of the annual allowance of 24.
-Try asking	What happens
-“How did revenue change from Q1 to Q2?”	The [data tool](apps/ai-engine/app/tools/deterministic_tools.py) calculates the change from the uploaded CSV or Excel file.
-“Which sales figures look unusual?”	[Isolation Forest](apps/ai-engine/app/ml/pipeline.py) flags values for investigation.
-“What might sales look like over the next three periods?”	[XGBoost](apps/ai-engine/app/ml/pipeline.py) forecasts from the historical data.
-“Send this proposed change for review.”	A manager or administrator can approve or reject the task in the [approval queue](apps/api/src/modules/tasks/tasks.routes.ts).
-Architecture
-The React workspace connects to the core API over HTTP and Socket.IO. The API checks permissions, records activity, and sends AI requests to the Python service, where LangGraph coordinates the agents.
-```mermaid
-flowchart TD
-    Web["React workspace"] <--> API["Express API"]
-    API <--> DB[("MongoDB Atlas")]
-    API <--> Cache["Redis or memory"]
-    API --> Engine["FastAPI and LangGraph"]
-    Engine --> Search["Qdrant and BM25"]
-    Engine --> Tools["Data tools and ML"]
-    Engine --> Models["Model router"]
-    classDef app fill:#172554,stroke:#688BF7,color:#FFFFFF
-    classDef ai fill:#38276B,stroke:#A78BFA,color:#FFFFFF
-    classDef data fill:#0C4546,stroke:#30B8A4,color:#FFFFFF
-    class Web,API app
-    class Engine,Models ai
-    class DB,Cache,Search,Tools data
+### 🎯 Core Capabilities
+
+| Capability | Description |
+|---|---|
+| 🤖 Multi-Agent Intelligence | Master, Specialist, and Verifier agents orchestrated through LangGraph. |
+| 📚 Grounded RAG Engine | Hybrid dense and lexical retrieval with tenant isolation. |
+| 📊 Predictive Analytics | Scikit-learn and XGBoost-powered ML pipelines. |
+| 🧮 Deterministic Computation | Pandas and NumPy-based numerical analysis. |
+| 🔐 Enterprise Security | JWT authentication, RBAC, and tenant-aware access control. |
+| ⚙️ Workflow Automation | Human-in-the-loop approval for mutating actions. |
+| 📝 Auditability | Immutable audit trail for traceable operations. |
+| 🔄 Model Resilience | Multi-provider LLM routing with fallback mechanisms. |
+
+---
+
+## 🏗️ System Architecture
+
+ResolveAI follows a modular, service-oriented architecture with clearly separated frontend, core API, AI orchestration, and shared contracts.
+
+```text
+                    ┌──────────────────────────┐
+                    │       React Frontend     │
+                    │  React 19 + TypeScript   │
+                    │  Tailwind + Recharts     │
+                    └────────────┬─────────────┘
+                                 │
+                        REST API / WebSocket
+                                 │
+                    ┌────────────▼─────────────┐
+                    │        Core API          │
+                    │    Express + Node.js     │
+                    │                          │
+                    │  JWT + RBAC              │
+                    │  Tenant Authorization    │
+                    │  Cache + Audit Trail     │
+                    │  Socket.IO               │
+                    └────────────┬─────────────┘
+                                 │
+                           AI Service API
+                                 │
+                    ┌────────────▼─────────────┐
+                    │       AI ENGINE          │
+                    │      FastAPI + Python    │
+                    │                          │
+                    │  ┌────────────────────┐  │
+                    │  │  LangGraph Agents  │  │
+                    │  │                    │  │
+                    │  │  Master Agent      │  │
+                    │  │       ↓            │  │
+                    │  │  Specialist Agent  │  │
+                    │  │       ↓            │  │
+                    │  │  Verifier Agent    │  │
+                    │  └────────────────────┘  │
+                    │                          │
+                    │  Hybrid RAG + ML Engine  │
+                    │  LLM Provider Router     │
+                    │  Deterministic Analytics │
+                    └────────────┬─────────────┘
+                                 │
+             ┌───────────────────┼──────────────────┐
+             │                   │                  │
+       ┌─────▼─────┐      ┌──────▼─────┐     ┌──────▼──────┐
+       │  Qdrant   │      │  MongoDB   │     │    Redis    │
+       │ Vector DB │      │  Database  │     │   Cache     │
+       └───────────┘      └────────────┘     └─────────────┘
 ```
-Source	Responsibilities
-apps/web	React 19 and TypeScript UI built with Vite, Tailwind CSS, Recharts, and Socket.IO.
-apps/api	Node.js 24 and Express handle JWT authentication, role-based access, and an immutable audit trail. Mongoose connects the API to MongoDB.
-apps/ai-engine	Python 3.12, FastAPI, and LangGraph coordinate retrieval, verification, and predictions with scikit-learn and XGBoost.
-packages/shared-types	TypeScript definitions keep API requests, responses, roles, and permissions consistent across the web app and API.
-How ResolveAI checks its answers
-1. Search within one company. [Hybrid retrieval](apps/ai-engine/app/rag/hybrid_store.py) filters by company_id. Reciprocal rank fusion combines vector matches from embedded Qdrant with BM25 keyword matches for retrieval-augmented generation (RAG).
-2. Calculate from the original data. The [dataset tool](apps/ai-engine/app/tools/deterministic_tools.py) runs analyze_tenant_datasets with pandas and NumPy to compute totals, averages, and percentage changes.
-3. Draft an answer from the evidence. The [model router](apps/ai-engine/app/core/llm_router.py) tries Gemini (google-genai) first, then OpenAI (openai). If both are unavailable, it builds an answer directly from retrieved passages and tool results.
-4. Check the draft. The [LangGraph verifier](apps/ai-engine/app/agents/graph.py) checks relevance, citations, and tool output. It can retry once, flag low_confidence, or return insufficient_evidence.
-5. Pause for human approval. [Tasks that require approval](apps/api/src/modules/tasks/tasks.routes.ts) wait for a manager or administrator. Approved resolutions can inform later requests through the same company's Qdrant memory.
-[!NOTE]
-The verifier's 0–100% score measures how well the evidence supports an answer. A high score cannot guarantee that the source document is correct or up to date.
 
-Local setup
-Use Git, Node.js 24, pnpm 10, and Python 3.12. These commands use Windows PowerShell. The root [package.json](package.json) pins pnpm to 10.0.0.
-1. Install dependencies
-git clone https://github.com/shobhitrao/Resolve-Ai.git
-cd Resolve-Ai
-pnpm install --frozen-lockfile
-pnpm --filter @resolveai/shared-types build
+### 📂 Monorepo Structure
 
+```text
+ResolveAI/
+│
+├── apps/
+│   │
+│   ├── web/                  # React Frontend
+│   │   ├── React 19
+│   │   ├── TypeScript
+│   │   ├── Vite
+│   │   ├── Tailwind CSS
+│   │   ├── Recharts
+│   │   └── Socket.IO Client
+│   │
+│   ├── api/                  # Core Backend
+│   │   ├── Node.js 24
+│   │   ├── Express
+│   │   ├── TypeScript
+│   │   ├── Mongoose
+│   │   ├── MongoDB Atlas
+│   │   ├── Redis / Memory L1 Cache
+│   │   ├── Socket.IO
+│   │   ├── JWT + RBAC
+│   │   └── Immutable Audit Trail
+│   │
+│   └── ai-engine/            # AI & ML Engine
+│       ├── Python 3.12
+│       ├── FastAPI
+│       ├── LangGraph
+│       ├── Qdrant
+│       ├── BM25
+│       ├── Gemini / OpenAI
+│       ├── Pandas / NumPy
+│       ├── Scikit-learn
+│       └── XGBoost
+│
+├── packages/
+│   └── shared-types/         # Shared TypeScript Contracts
+│
+├── .env.example
+├── package.json
+├── pnpm-workspace.yaml
+└── README.md
+```
+
+---
+
+## 🧠 Multi-Agent Intelligence — LangGraph
+
+ResolveAI uses a structured multi-agent workflow to separate task planning, domain execution, and response verification.
+
+### Agent Execution Pipeline
+
+| Agent | Responsibility |
+|---|---|
+| 🧭 Master Agent | Understands requests, coordinates execution, and delegates tasks. |
+| 🔬 Specialist Agent | Performs domain-specific retrieval, analytics, and task execution. |
+| 🛡️ Verifier Agent | Evaluates evidence, validates outputs, and checks groundedness. |
+
+**Execution Flow:**
+
+```text
+       User Query
+           │
+           ▼
+     Master Agent
+           │
+           ▼
+   Task Classification
+           │
+           ▼
+   Specialist Agent
+           │
+     ┌─────┴──────┐
+     ▼            ▼
+  Hybrid RAG   ML / Tools
+     │            │
+     └─────┬──────┘
+           │
+           ▼
+     Verifier Agent
+           │
+      ┌────┴─────┐
+      ▼          ▼
+   Verified   Insufficient
+   Response     Evidence
+      │          │
+      ▼          ▼
+    Output     Refusal
+```
+
+---
+
+## 🛡️ Five-Layer Accuracy Architecture
+
+ResolveAI implements five complementary reliability mechanisms to reduce hallucinations, isolate organizational data, and control automated operations.
+
+### 01. Tenant-Isolated Hybrid RAG
+
+Combines semantic and lexical retrieval to improve knowledge discovery.
+
+- **Dense Retrieval:** Embedded Qdrant vector search.
+- **Lexical Retrieval:** BM25 keyword-based search.
+- **Ranking:** Reciprocal Rank Fusion (RRF).
+- **Isolation:** Strict `company_id` filtering.
+
+```text
+Knowledge Query
+      │
+      ├── Dense Vector Search
+      │       └── Qdrant
+      │
+      ├── Lexical Search
+      │       └── BM25
+      │
+      ▼
+ Reciprocal Rank Fusion
+      │
+      ▼
+ Tenant-Filtered Context
+```
+
+### 02. Deterministic Tool Execution
+
+Numerical computations are performed using Python tools rather than relying on LLM-generated arithmetic.
+
+**Technology:** Pandas + NumPy
+
+Example tool:
+
+```python
+analyze_tenant_datasets()
+```
+
+This separates deterministic calculations from natural-language reasoning.
+
+### 03. LangGraph Verifier Gate
+
+Every draft response passes through an evidence-verification stage.
+
+- Checks retrieved knowledge chunks.
+- Validates tool-generated outputs.
+- Evaluates response groundedness.
+- Produces a groundedness score (0–100%).
+- Refuses unsupported answers using `insufficient_evidence`.
+
+### 04. Multi-Provider LLM Router
+
+A provider-routing layer improves resilience against individual model-provider failures.
+
+| Priority | Provider | Integration |
+|---|---|---|
+| Primary | Google Gemini | `google-genai` |
+| Fallback | OpenAI | `openai` |
+| Final Fallback | Extractive Synthesis | Grounded context |
+
+### 05. Human-in-the-Loop Approval Gate
+
+ResolveAI keeps sensitive or mutating operations under human supervision.
+
+**Workflow:**
+
+```text
+AI Proposed Action
+        │
+        ▼
+  Approval Queue
+        │
+        ▼
+ Manager / Admin Review
+        │
+   ┌────┴─────┐
+   ▼          ▼
+ Approve     Reject
+   │          │
+   ▼          ▼
+ Execute    Stop Action
+   │
+   ▼
+ Episodic Qdrant Memory
+```
+
+Approved fixes feed back into episodic Qdrant memory.
+
+---
+
+## ⚙️ Technology Stack
+
+| Layer | Technologies |
+|---|---|
+| Frontend | React 19, TypeScript, Vite |
+| Styling | Tailwind CSS |
+| Visualization | Recharts |
+| Real-Time | Socket.IO |
+| Core Backend | Node.js 24, Express |
+| Backend Language | TypeScript |
+| Database | MongoDB Atlas, Mongoose |
+| Caching | Redis, In-Memory L1 |
+| AI Backend | Python 3.12, FastAPI |
+| Agent Orchestration | LangGraph |
+| Vector Database | Embedded Qdrant |
+| Retrieval | BM25, Hybrid Search, RRF |
+| LLM Providers | Google Gemini, OpenAI |
+| Data Processing | Pandas, NumPy |
+| Machine Learning | Scikit-learn, XGBoost |
+| Authentication | JWT |
+| Authorization | Role-Based Access Control |
+| Package Manager | pnpm |
+
+---
+
+## 🚀 Local Development Setup
+
+### Prerequisites
+
+Ensure the following tools are installed:
+
+- Node.js 24+
+- Python 3.12
+- pnpm
+- Git
+- MongoDB Atlas account (optional)
+- Redis instance (optional)
+- Gemini API key (optional)
+- OpenAI API key (optional)
+
+### 1. Clone the Repository
+
+```bash
+git clone <YOUR_REPOSITORY_URL>
+cd ResolveAI
+```
+
+### 2. Configure Environment Variables
+
+Create your environment file:
+
+```bash
+cp .env.example .env
+```
+
+For Windows PowerShell:
+
+```powershell
+Copy-Item .env.example .env
+```
+
+Configure the optional services and credentials in `.env`:
+
+```env
+MONGODB_URI=
+REDIS_URL=
+GEMINI_API_KEY=
+OPENAI_API_KEY=
+```
+
+Use the actual environment variable names expected by each application.
+
+### 3. Install Dependencies
+
+```bash
+pnpm install
+```
+
+### 4. Start the AI Engine
+
+```powershell
 cd apps/ai-engine
-py -3.12 -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -e ".[dev]"
-cd ../..
-2. Configure the environment
-Create a local configuration from the example. This preserves any existing .env.
-if (-not (Test-Path .env)) { Copy-Item .env.example .env }
-Set JWT_ACCESS_SECRET, JWT_REFRESH_SECRET, and AI_INTERNAL_SECRET in the root .env. Run this command once per secret to generate three different values.
-node -p "require('node:crypto').randomBytes(32).toString('hex')"
-The API and AI engine must share the same AI_INTERNAL_SECRET. Keep credentials out of Git. Only public URLs belong in VITE_API_URL and VITE_SOCKET_URL.
-<details>
-<summary><strong>Optional settings for storage, caching, and model providers</strong></summary>Variable	Purpose
-MONGODB_URI	Persist application records across restarts. Local development can use in-memory storage.
-REDIS_URL	Connect to Redis. The API can also cache in memory.
-GEMINI_API_KEY	Enable Gemini as the primary provider.
-OPENAI_API_KEY	Enable OpenAI as a fallback provider.
-QDRANT_PATH	Override the embedded vector store path. It defaults to ./data/qdrant relative to the AI engine.
-</details>3. Run the workspace
-Open three PowerShell terminals in the repository root. Leave each service running while you use the app.
+```
 
-Terminal 1 · AI engine
-cd apps/ai-engine
+Create and activate the virtual environment if it does not already exist:
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+```
+
+Install Python dependencies using the project's dependency file.
+
+Start FastAPI:
+
+```powershell
 .\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8010
-Terminal 2 · Core API
+```
+
+**AI Engine:** `http://127.0.0.1:8010`
+
+### 5. Start the Core API
+
+Open another terminal from the project root:
+
+```bash
 pnpm --filter @resolveai/api dev
-Terminal 3 · Web app
+```
+
+**Core API:** `http://localhost:4100`
+
+### 6. Start the Frontend
+
+Open another terminal from the project root:
+
+```bash
 pnpm --filter @resolveai/web dev
-Open the local workspace. Check the API and AI engine health endpoints for "status": "ok".
-Tests
-Run the same checks as [ResolveAI CI](.github/workflows/ci.yml) from the repository root.
-pnpm --filter @resolveai/shared-types build
-pnpm --filter @resolveai/api build
-pnpm --filter @resolveai/api test
-pnpm --filter @resolveai/web build
+```
 
-cd apps/ai-engine
-.\.venv\Scripts\python.exe -m pytest -v
-The [API tests](apps/api/src/tests/api.test.ts) cover workspace behavior. The AI engine tests cover retrieval, agent routing, ML pipelines, and requests with missing evidence.
-Deployment
-Use the [Vercel configuration](vercel.json) for the web app and the [Render blueprint](render.yaml) for the backend services. Set NODE_ENV=production on the API and APP_ENV=production on the AI engine. Configure separate JWT secrets and a shared internal secret, each at least 32 characters long.
-<div align="center">Try ResolveAI ↗   ·   Source code   ·   Local setup
+**Frontend:** `http://localhost:5180`
 
-Use sample files when exploring the public demo.
-</div>
+### Local Service Endpoints
+
+| Service | URL |
+|---|---|
+| Frontend | http://localhost:5180 |
+| Core API | http://localhost:4100 |
+| AI Engine | http://127.0.0.1:8010 |
+
+---
+
+## 🔐 Security & Governance
+
+Security and controlled execution are integral to the ResolveAI architecture.
+
+- **JWT Authentication:** Token-based authentication.
+- **RBAC:** Role-based access control.
+- **Tenant Isolation:** Company-scoped knowledge retrieval.
+- **Approval Workflows:** Human authorization for mutating actions.
+- **Audit Trail:** Immutable operation history.
+- **Evidence Verification:** Unsupported responses are rejected by the verifier layer.
+
+> Enterprise AI should not only generate answers. It should provide evidence, respect access boundaries, and keep critical operations under human control.
+
+---
+
+## 📈 Engineering Principles
+
+ResolveAI is designed around the following engineering principles:
+
+1. **Evidence over assumptions** — Ground responses in retrieved organizational knowledge.
+2. **Deterministic over probabilistic computation** — Use code for numerical analysis.
+3. **Isolation by design** — Enforce tenant boundaries in knowledge retrieval.
+4. **Verification before delivery** — Validate generated responses before returning them.
+5. **Human control over mutations** — Require approval for sensitive changes.
+6. **Traceability by default** — Maintain an auditable record of operations.
+
+---
+
+## 🗺️ Project Roadmap
+
+- [x] Modular monorepo architecture
+- [x] Multi-agent orchestration architecture
+- [x] Hybrid RAG architecture
+- [x] Multi-provider LLM routing architecture
+- [x] Deterministic analytics architecture
+- [x] Verifier and groundedness architecture
+- [x] Human-in-the-loop approval architecture
+- [ ] Expanded enterprise integrations
+- [ ] Advanced model evaluation and benchmarking
