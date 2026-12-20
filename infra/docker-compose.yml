@@ -21,6 +21,7 @@ services:
     env_file:
       - ../.env
     environment:
+      APP_ENV: production
       QDRANT_PATH: /app/data/qdrant
     volumes:
       - ai_data:/app/data

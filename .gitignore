@@ -2,10 +2,16 @@
 node_modules/
 .pnpm-store/
 .venv/
+venv/
 __pycache__/
 *.pyc
 .pytest_cache/
 *.egg-info/
+.mypy_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+.cache/
+.vite/
 
 # Builds
 dist/
@@ -15,17 +21,40 @@ coverage/
 
 # Environment & Secrets
 .env
-.env.local
-.env.*.local
+.env.*
+!.env.example
+!.env.*.example
+.envrc
+*.pem
+*.key
+*.p12
+*.pfx
+credentials.json
+service-account*.json
+serviceAccountKey*.json
 
-# Local Data & Vector Storage
+# Local Data, Vector Storage & ML Artifacts
 /data/
 /uploads/
+/apps/ai-engine/data/
+/apps/api/uploads/
+qdrant_storage/
+private_data/
+backups/
 *.db
 *.sqlite
+*.sqlite3
+dump.rdb
+*.dump
+model_cache/
+checkpoints/
+mlruns/
+wandb/
 
-# Logs & OS
+# Logs, IDEs & OS
 logs/
 *.log
+.idea/
+.vscode/
 .DS_Store
 Thumbs.db

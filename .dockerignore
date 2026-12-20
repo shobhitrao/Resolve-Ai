@@ -1,0 +1,65 @@
+# Git & CI
+.git
+.gitignore
+.github
+
+# Environment & Secrets
+.env
+.env.*
+!.env.example
+!.env.*.example
+.envrc
+*.pem
+*.key
+*.p12
+*.pfx
+credentials.json
+service-account*.json
+serviceAccountKey*.json
+
+# Dependencies & Virtual Environments
+node_modules
+.pnpm-store
+.venv
+venv
+__pycache__
+*.pyc
+.pytest_cache
+*.egg-info
+.mypy_cache
+.ruff_cache
+.ipynb_checkpoints
+.cache
+.vite
+
+# Build Outputs
+dist
+build
+coverage
+*.tsbuildinfo
+
+# Private Data, Vector Storage & Logs
+/data
+/uploads
+apps/ai-engine/data
+apps/api/uploads
+qdrant_storage
+private_data
+backups
+*.db
+*.sqlite
+*.sqlite3
+dump.rdb
+*.dump
+model_cache
+checkpoints
+mlruns
+wandb
+logs
+*.log
+
+# IDEs & OS
+.idea
+.vscode
+.DS_Store
+Thumbs.db
