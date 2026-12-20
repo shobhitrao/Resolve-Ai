@@ -1,0 +1,36 @@
+[project]
+name = "resolveai-ai-engine"
+version = "1.0.0"
+description = "ResolveAI Multi-Agent LangGraph, Hybrid RAG, and ML Service"
+requires-python = ">=3.12,<3.14"
+dependencies = [
+    "fastapi>=0.115.0",
+    "uvicorn[standard]>=0.34.0",
+    "pydantic>=2.10.0",
+    "pydantic-settings>=2.7.0",
+    "httpx>=0.28.0",
+    "python-multipart>=0.0.20",
+    "langgraph>=0.3.0",
+    "langchain-core>=0.3.0",
+    "qdrant-client>=1.13.0",
+    "google-genai>=1.0.0",
+    "openai>=1.60.0",
+    "rank-bm25>=0.2.2",
+    "pandas>=2.2.0",
+    "numpy>=2.0.0",
+    "scikit-learn>=1.6.0",
+    "xgboost>=2.1.0",
+    "openpyxl>=3.1.5",
+    "pypdf>=5.0.0",
+    "python-docx>=1.1.2",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.3.0",
+    "pytest-asyncio>=0.25.0",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]

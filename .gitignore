@@ -1,0 +1,31 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+*.egg-info/
+
+# Builds
+dist/
+build/
+coverage/
+*.tsbuildinfo
+
+# Environment & Secrets
+.env
+.env.local
+.env.*.local
+
+# Local Data & Vector Storage
+/data/
+/uploads/
+*.db
+*.sqlite
+
+# Logs & OS
+logs/
+*.log
+.DS_Store
+Thumbs.db

@@ -1,0 +1,15 @@
+FROM node:24-alpine AS builder
+WORKDIR /app
+RUN corepack enable
+COPY package.json pnpm-workspace.yaml tsconfig.base.json ./
+COPY packages/shared-types/package.json packages/shared-types/
+COPY apps/web/package.json apps/web/
+RUN pnpm install --filter @resolveai/web...
+COPY packages/shared-types packages/shared-types
+COPY apps/web apps/web
+RUN pnpm --filter @resolveai/shared-types build && pnpm --filter @resolveai/web build
+
+FROM nginx:1.27-alpine
+COPY --from=builder /app/apps/web/dist /usr/share/nginx/html
+EXPOSE 80
+CMD ["nginx", "-g", "daemon off;"]

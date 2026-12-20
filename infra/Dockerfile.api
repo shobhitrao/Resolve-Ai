@@ -1,0 +1,19 @@
+FROM node:24-alpine AS builder
+WORKDIR /app
+RUN corepack enable
+COPY package.json pnpm-workspace.yaml tsconfig.base.json ./
+COPY packages/shared-types/package.json packages/shared-types/
+COPY apps/api/package.json apps/api/
+RUN pnpm install --filter @resolveai/api...
+COPY packages/shared-types packages/shared-types
+COPY apps/api apps/api
+RUN pnpm --filter @resolveai/shared-types build && pnpm --filter @resolveai/api build
+
+FROM node:24-alpine
+WORKDIR /app
+ENV NODE_ENV=production
+COPY --from=builder /app/node_modules ./node_modules
+COPY --from=builder /app/packages/shared-types ./packages/shared-types
+COPY --from=builder /app/apps/api ./apps/api
+EXPOSE 4000
+CMD ["node", "apps/api/dist/server.js"]

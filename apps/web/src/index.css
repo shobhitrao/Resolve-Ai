@@ -1,0 +1,312 @@
+@import "tailwindcss";
+@import "@xyflow/react/dist/style.css";
+
+/* ==========================================================================
+   ResolveAI Centralized Liquid Glass Design System
+   70% Clean Minimal Enterprise UI / 30% Selective Liquid Glass Surfaces
+   ========================================================================== */
+
+:root,
+[data-theme="dark"] {
+  color-scheme: dark;
+  --bg-canvas: #07090f;
+  --bg-surface: #11141d;
+  --bg-surface-elevated: #161a26;
+  --bg-surface-subtle: #0d1018;
+
+  --text-primary: #f5f7fa;
+  --text-secondary: #cbd5e1;
+  --text-muted: #9ca3af;
+
+  --accent-primary: #588bff;
+  --accent-primary-hover: #4177f6;
+  --accent-secondary: #9270ff;
+
+  --status-success: #34d399;
+  --status-warning: #fbbf24;
+  --status-error: #f87171;
+
+  --border-hairline: rgba(245, 247, 250, 0.08);
+  --border-strong: rgba(245, 247, 250, 0.14);
+
+  /* Liquid Glass Tokens (Dark) */
+  --glass-bg: rgba(17, 20, 29, 0.68);
+  --glass-bg-elevated: rgba(22, 26, 38, 0.78);
+  --glass-bg-hover: rgba(28, 33, 48, 0.8);
+  --glass-border: rgba(255, 255, 255, 0.11);
+  --glass-border-highlight: rgba(255, 255, 255, 0.22);
+  --glass-specular: rgba(255, 255, 255, 0.09);
+  --glass-shadow: 0 12px 40px -10px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  --glass-pointer-glow: rgba(88, 139, 255, 0.12);
+  --surface-shadow: 0 1px 2px rgba(0, 0, 0, 0.35), 0 8px 24px -12px rgba(0, 0, 0, 0.45);
+  --ambient-grid: rgba(245, 247, 250, 0.03);
+
+  --ease-ui: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+[data-theme="light"] {
+  color-scheme: light;
+  --bg-canvas: #f5f7fa;
+  --bg-surface: #ffffff;
+  --bg-surface-elevated: #f8fafc;
+  --bg-surface-subtle: #eef2f7;
+
+  --text-primary: #0f172a;
+  --text-secondary: #334155;
+  --text-muted: #64748b;
+
+  --accent-primary: #3b6ef5;
+  --accent-primary-hover: #2554d9;
+  --accent-secondary: #7c5cff;
+
+  --status-success: #10b981;
+  --status-warning: #d97706;
+  --status-error: #ef4444;
+
+  --border-hairline: rgba(15, 23, 42, 0.08);
+  --border-strong: rgba(15, 23, 42, 0.15);
+
+  /* Liquid Glass Tokens (Light) */
+  --glass-bg: rgba(255, 255, 255, 0.72);
+  --glass-bg-elevated: rgba(255, 255, 255, 0.86);
+  --glass-bg-hover: rgba(255, 255, 255, 0.92);
+  --glass-border: rgba(15, 23, 42, 0.09);
+  --glass-border-highlight: rgba(255, 255, 255, 0.95);
+  --glass-specular: rgba(255, 255, 255, 0.75);
+  --glass-shadow: 0 12px 36px -12px rgba(15, 23, 42, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  --glass-pointer-glow: rgba(59, 110, 245, 0.09);
+  --surface-shadow: 0 1px 3px rgba(15, 23, 42, 0.05), 0 8px 24px -12px rgba(15, 23, 42, 0.08);
+  --ambient-grid: rgba(15, 23, 42, 0.035);
+}
+
+html {
+  font-size: 16px;
+}
+
+html,
+body {
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+  font-family: 'Inter', 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  line-height: 1.5;
+  transition: background-color 240ms var(--ease-ui), color 240ms var(--ease-ui);
+}
+
+body {
+  font-size: 14px;
+}
+
+.font-mono-tabular {
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ==========================================================================
+   70% Enterprise Solid Surfaces (Clean, readable, distraction-free)
+   ========================================================================== */
+
+.enterprise-surface {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-hairline);
+  box-shadow: var(--surface-shadow);
+}
+
+.enterprise-surface-subtle {
+  background-color: var(--bg-surface-subtle);
+  border: 1px solid var(--border-hairline);
+}
+
+/* ==========================================================================
+   30% Liquid Glass Surfaces (Navigation, Sidebar, AI Input, Modals, Controls)
+   ========================================================================== */
+
+.glass-surface {
+  position: relative;
+  background-color: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-shadow);
+  backdrop-filter: blur(20px) saturate(160%);
+  -webkit-backdrop-filter: blur(20px) saturate(160%);
+}
+
+.glass-surface-elevated {
+  position: relative;
+  background-color: var(--glass-bg-elevated);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-shadow);
+  backdrop-filter: blur(24px) saturate(175%);
+  -webkit-backdrop-filter: blur(24px) saturate(175%);
+}
+
+/* Cursor-responsive specular reflection */
+.glass-interactive {
+  --gx: 50%;
+  --gy: 50%;
+  overflow: hidden;
+  transition:
+    border-color 200ms var(--ease-ui),
+    background-color 200ms var(--ease-ui),
+    transform 200ms var(--ease-ui);
+}
+
+.glass-interactive::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-radius: inherit;
+  opacity: 0;
+  background: radial-gradient(
+    260px circle at var(--gx) var(--gy),
+    var(--glass-pointer-glow),
+    transparent 70%
+  );
+  transition: opacity 220ms var(--ease-ui);
+}
+
+.glass-interactive:hover::after {
+  opacity: 1;
+}
+
+.glass-refraction-edge {
+  position: relative;
+}
+
+.glass-refraction-edge::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  background: linear-gradient(
+    135deg,
+    var(--glass-border-highlight) 0%,
+    transparent 45%,
+    rgba(146, 112, 255, 0.14) 100%
+  );
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+}
+
+/* Fallback for browsers without backdrop-filter support or reduced transparency */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass-surface,
+  .glass-surface-elevated {
+    background-color: var(--bg-surface);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+}
+
+[data-glass="reduced"] .glass-surface,
+[data-glass="reduced"] .glass-surface-elevated {
+  background-color: var(--bg-surface);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+/* Subtle ambient background grid */
+.ambient-grid {
+  background-image:
+    linear-gradient(to right, var(--ambient-grid) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--ambient-grid) 1px, transparent 1px);
+  background-size: 48px 48px;
+}
+
+/* Custom sleek scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--border-strong);
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--text-muted);
+}
+
+/* React Flow theme integration */
+.react-flow__controls {
+  background: var(--glass-bg-elevated) !important;
+  border: 1px solid var(--glass-border) !important;
+  border-radius: 12px !important;
+  backdrop-filter: blur(18px) !important;
+  box-shadow: var(--glass-shadow) !important;
+  overflow: hidden;
+}
+
+.react-flow__controls-button {
+  background: transparent !important;
+  border-bottom: 1px solid var(--border-hairline) !important;
+  color: var(--text-primary) !important;
+  fill: var(--text-primary) !important;
+}
+
+.react-flow__controls-button:hover {
+  background: var(--glass-bg-hover) !important;
+}
+
+.react-flow__minimap {
+  background: var(--glass-bg-elevated) !important;
+  border: 1px solid var(--glass-border) !important;
+  border-radius: 12px !important;
+  backdrop-filter: blur(18px) !important;
+}
+
+.react-flow__attribution {
+  display: none !important;
+}
+
+/* Animations */
+@keyframes pageEnter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-page-enter {
+  animation: pageEnter 240ms var(--ease-ui) both;
+}
+
+@keyframes skeletonPulse {
+  0%, 100% {
+    opacity: 0.45;
+  }
+  50% {
+    opacity: 0.85;
+  }
+}
+
+.skeleton-shimmer {
+  animation: skeletonPulse 1.6s ease-in-out infinite;
+  background-color: var(--border-hairline);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-page-enter,
+  .skeleton-shimmer {
+    animation: none;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
