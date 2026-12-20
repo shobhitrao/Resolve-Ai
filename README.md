@@ -1,5 +1,7 @@
 # ⚡ ResolveAI — Enterprise AI Workforce
 
+[![CI](https://github.com/shobhitrao/Resolve-Ai/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/shobhitrao/Resolve-Ai/actions/workflows/ci.yml)
+
 <p align="center">
   <strong>Intelligent Agents. Grounded Knowledge. Predictive Insights. Controlled Automation.</strong>
 </p>
@@ -21,7 +23,6 @@
   <img src="https://img.shields.io/badge/ML-XGBoost-red?style=flat-square&logo=python" />
   <img src="https://img.shields.io/badge/Database-MongoDB-47A248?style=flat-square&logo=mongodb&logoColor=white" />
   <img src="https://img.shields.io/badge/Vector%20DB-Qdrant-DC244C?style=flat-square" />
-  <img src="https://img.shields.io/badge/License-MIT-green?style=flat-square" />
 </p>
 
 ---
@@ -458,3 +459,16 @@ ResolveAI is designed around the following engineering principles:
 - [x] Human-in-the-loop approval architecture
 - [ ] Expanded enterprise integrations
 - [ ] Advanced model evaluation and benchmarking
+
+
+---
+
+## 🧪 Continuous Integration
+
+The GitHub Actions workflow checks the shared TypeScript package, builds and tests the API, builds the web app, installs the Python AI-engine dependencies, and runs its Pytest suite.
+
+[View workflow runs](https://github.com/shobhitrao/Resolve-Ai/actions/workflows/ci.yml)
+
+## 📄 License
+
+A license has not yet been specified in this repository. Until a license file is added, do not assume that the code is available for reuse, modification, or redistribution.
