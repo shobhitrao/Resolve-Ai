@@ -1,4 +1,4 @@
-export type UserRole = 'super_admin' | 'company_admin' | 'manager' | 'employee';
+export type UserRole = 'super_admin' | 'company_admin' | 'manager' | 'employee' | 'demo_visitor';
 
 export type Department =
   | 'it'
@@ -46,6 +46,7 @@ export interface CompanyDTO {
   plan: 'starter' | 'enterprise';
   enabledAgents: AgentId[];
   accuracyThreshold: number;
+  isDemo?: boolean;
   createdAt: string;
 }
 
@@ -57,6 +58,7 @@ export interface AuthUserDTO {
   role: UserRole;
   department: Department;
   isActive: boolean;
+  isDemo?: boolean;
   createdAt: string;
 }
 

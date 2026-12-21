@@ -26,6 +26,7 @@ function toPublicUser(user: StoredUserRecord): AuthUserDTO {
     role: user.role,
     department: user.department as Department,
     isActive: user.isActive,
+    isDemo: user.role === 'demo_visitor',
     createdAt: user.createdAt,
   };
 }
@@ -332,4 +333,306 @@ export async function createWorkspaceUser(input: {
   });
 
   return toPublicUser(created);
+}
+
+/**
+ * Provision an isolated, ephemeral sandbox tenant and restricted `demo_visitor`
+ * session for recruiters and portfolio visitors with zero shared passwords.
+ */
+export async function startDemoSession(ipAddress?: string): Promise<AuthSessionResponseDTO> {
+  const store = getStore();
+  const suffix = crypto.randomBytes(4).toString('hex');
+
+  const company = await store.createCompany({
+    name: 'ResolveAI Demo Corp',
+    slug: `demo-${suffix}`,
+    industry: 'Enterprise SaaS',
+    plan: 'enterprise',
+    enabledAgents: [
+      'master_agent',
+      'it_agent',
+      'hr_agent',
+      'data_agent',
+      'finance_agent',
+      'sales_agent',
+      'support_agent',
+      'operations_agent',
+      'verifier_agent',
+    ],
+    accuracyThreshold: 90,
+  });
+
+  const randomSecret = crypto.randomBytes(32).toString('hex');
+  const passwordHash = await bcrypt.hash(randomSecret, BCRYPT_ROUNDS);
+  const user = await store.createUser({
+    companyId: company.id,
+    name: 'Demo Visitor',
+    email: `visitor-${suffix}@demo.resolveai.local`,
+    passwordHash,
+    role: 'demo_visitor',
+    department: 'general',
+    isActive: true,
+  });
+
+  // Seed realistic synthetic enterprise data isolated to this demo tenant
+  const taskIt = await store.createTask({
+    companyId: company.id,
+    title: 'Mitigate EU-West WireGuard VPN handshake timeouts',
+    description:
+      'Lower WireGuard interface MTU to 1380 on eng-vpn-relay-02 and verify HTTP 504 gateway pool maxPoolSize=40.',
+    department: 'it',
+    priority: 'high',
+    status: 'pending_approval',
+    assignedAgent: 'it_agent',
+    createdByUserId: user.id,
+    requiresApproval: true,
+    groundednessScore: 97.4,
+    citations: [
+      {
+        sourceName: 'network-runbook-2026.pdf',
+        chunkId: 'demo-it-01',
+        department: 'it',
+        pageOrRow: 'p. 12',
+        excerpt:
+          'WireGuard relay nodes experience TLS handshake timeouts when interface MTU exceeds 1420 bytes. Set MTU to 1380.',
+        relevanceScore: 0.98,
+      },
+    ],
+  });
+
+  const taskFinance = await store.createTask({
+    companyId: company.id,
+    title: 'Reallocate Q4 cloud GPU inference budget variance',
+    description:
+      'Reallocate $14,200 from idle staging capacity to production inference cluster to keep Q4 variance under 1.8%.',
+    department: 'finance',
+    priority: 'medium',
+    status: 'pending_approval',
+    assignedAgent: 'finance_agent',
+    createdByUserId: user.id,
+    requiresApproval: true,
+    groundednessScore: 95.6,
+    citations: [
+      {
+        sourceName: 'fy26-cloud-budget-controls.pdf',
+        chunkId: 'demo-fin-01',
+        department: 'finance',
+        pageOrRow: 'p. 9',
+        excerpt:
+          'Departmental GPU variance under 2.0% may be rebalanced across staging and production pools with manager sign-off.',
+        relevanceScore: 0.94,
+      },
+    ],
+  });
+
+  await store.createTask({
+    companyId: company.id,
+    title: 'Diagnose June Q3 conversion dip in sales dataset',
+    description:
+      'Isolation Forest flagged June (revenue $118,400, z-score -2.41); XGBoost forecasts recovery above $168k.',
+    department: 'data',
+    priority: 'high',
+    status: 'completed',
+    assignedAgent: 'data_agent',
+    createdByUserId: user.id,
+    requiresApproval: false,
+    groundednessScore: 98.1,
+    citations: [
+      {
+        sourceName: 'q3-sales-revenue.csv',
+        chunkId: 'demo-data-01',
+        department: 'data',
+        pageOrRow: 'rows 6-9',
+        excerpt: 'Jun,118400,16.1,78 | Jul,158100,22.3,40 | Aug,163400,22.8,36 | Sep,168500,23.1,34',
+        relevanceScore: 0.97,
+      },
+    ],
+  });
+
+  await store.createTask({
+    companyId: company.id,
+    title: 'Verify Q1 annual leave carryover policy for engineering',
+    description:
+      'Confirmed full-time employees receive 24 annual paid leave days and may carry over up to 8 unused days into Q1.',
+    department: 'hr',
+    priority: 'low',
+    status: 'approved',
+    assignedAgent: 'hr_agent',
+    createdByUserId: user.id,
+    requiresApproval: false,
+    groundednessScore: 99.0,
+    citations: [],
+  });
+
+  await store.createTask({
+    companyId: company.id,
+    title: 'Prepare SOC2 security questionnaire draft for Acme Renewal',
+    description:
+      'Sales Agent compiled tenant isolation, HMAC signing, and RBAC evidence for enterprise procurement review.',
+    department: 'sales',
+    priority: 'medium',
+    status: 'in_progress',
+    assignedAgent: 'sales_agent',
+    createdByUserId: user.id,
+    requiresApproval: false,
+    groundednessScore: 94.8,
+    citations: [],
+  });
+
+  await store.createApproval({
+    companyId: company.id,
+    taskId: taskIt.id,
+    actionType: 'create_ticket',
+    title: 'Apply WireGuard MTU 1380 policy & open Jira INFRA-412',
+    payloadPreview: {
+      targetCluster: 'eng-vpn-relay-02',
+      proposedMtu: 1380,
+      jiraProject: 'INFRA',
+    },
+    requestedByAgent: 'it_agent',
+    requestedByUserId: user.id,
+    status: 'pending',
+    groundednessScore: 97.4,
+  });
+
+  await store.createApproval({
+    companyId: company.id,
+    taskId: taskFinance.id,
+    actionType: 'trigger_workflow',
+    title: 'Approve Q4 GPU capacity reallocation ($14,200)',
+    payloadPreview: {
+      sourcePool: 'staging-batch-gpu',
+      targetPool: 'prod-inference-us-east',
+      amountUsd: 14200,
+    },
+    requestedByAgent: 'finance_agent',
+    requestedByUserId: user.id,
+    status: 'pending',
+    groundednessScore: 95.6,
+  });
+
+  const wf1 = await store.createWorkflow({
+    companyId: company.id,
+    name: 'VPN Latency & MTU Audit',
+    triggerType: 'schedule',
+    department: 'it',
+    promptTemplate: 'Diagnose WireGuard VPN TLS handshake timeouts and verify MTU remediation policy.',
+    requiresApproval: true,
+    isActive: true,
+    createdByUserId: user.id,
+  });
+  await store.updateWorkflow(wf1.id, company.id, {
+    runCount: 7,
+    lastRunAt: new Date(Date.now() - 3600 * 1000).toISOString(),
+    lastGroundednessScore: 97.4,
+  });
+
+  const wf2 = await store.createWorkflow({
+    companyId: company.id,
+    name: 'Weekly Revenue Anomaly Digest',
+    triggerType: 'anomaly_alert',
+    department: 'data',
+    promptTemplate: 'Analyze Q3 revenue trends from uploaded CSV datasets and report anomalies.',
+    requiresApproval: true,
+    isActive: true,
+    createdByUserId: user.id,
+  });
+  await store.updateWorkflow(wf2.id, company.id, {
+    runCount: 4,
+    lastRunAt: new Date(Date.now() - 7200 * 1000).toISOString(),
+    lastGroundednessScore: 98.1,
+  });
+
+  const wf3 = await store.createWorkflow({
+    companyId: company.id,
+    name: 'Q4 Budget Variance Alert',
+    triggerType: 'manual',
+    department: 'finance',
+    promptTemplate: 'Verify cloud GPU commitment variance against departmental budgets.',
+    requiresApproval: true,
+    isActive: true,
+    createdByUserId: user.id,
+  });
+  await store.updateWorkflow(wf3.id, company.id, {
+    runCount: 2,
+    lastRunAt: new Date(Date.now() - 86400 * 1000).toISOString(),
+    lastGroundednessScore: 95.6,
+  });
+
+  const sampleDocs = [
+    { filename: 'network-runbook-2026.pdf', mimeType: 'application/pdf', sizeBytes: 248320, dept: 'it' as const, chunks: 18 },
+    { filename: 'hr-leave-policy-2027.txt', mimeType: 'text/plain', sizeBytes: 18432, dept: 'hr' as const, chunks: 6 },
+    { filename: 'q3-sales-revenue.csv', mimeType: 'text/csv', sizeBytes: 42100, dept: 'data' as const, chunks: 12 },
+    { filename: 'fy26-cloud-budget-controls.pdf', mimeType: 'application/pdf', sizeBytes: 194560, dept: 'finance' as const, chunks: 14 },
+  ];
+  for (const d of sampleDocs) {
+    const createdDoc = await store.createDocumentMeta({
+      companyId: company.id,
+      filename: d.filename,
+      mimeType: d.mimeType,
+      sizeBytes: d.sizeBytes,
+      department: d.dept,
+      status: 'indexed',
+      chunkCount: d.chunks,
+      uploadedByUserId: user.id,
+    });
+    await store.updateDocumentStatus(createdDoc.id, company.id, { status: 'indexed', chunkCount: d.chunks });
+  }
+
+  await store.createThreadEntry({
+    companyId: company.id,
+    userId: user.id,
+    query: 'How do we fix WireGuard TLS handshake timeouts and MTU latency spikes?',
+    department: 'it',
+    result: {
+      answer:
+        'EU-West WireGuard relay clusters experience packet fragmentation when interface MTU exceeds 1420 bytes. Lowering tunnel MTU to 1380 across eng-vpn-relay clusters and verifying gateway pool maxPoolSize=40 resolves the TLS handshake timeouts.',
+      status: 'verified',
+      groundednessScore: 97.4,
+      selectedAgents: ['master_agent', 'it_agent', 'verifier_agent'],
+      citations: [
+        {
+          sourceName: 'network-runbook-2026.pdf',
+          chunkId: 'demo-it-01',
+          department: 'it',
+          pageOrRow: 'p. 12',
+          excerpt:
+            'WireGuard relay nodes experience TLS handshake timeouts when interface MTU exceeds 1420 bytes. Set MTU to 1380.',
+          relevanceScore: 0.98,
+        },
+      ],
+      toolResults: { matchedSignals: ['wireguard', 'tls', 'mtu', 'timeout'] },
+      memoryHits: [],
+      proposedAction: {
+        actionType: 'create_ticket',
+        title: 'Apply WireGuard MTU 1380 policy & open Jira INFRA-412',
+        requestedByAgent: 'it_agent',
+        groundednessScore: 97.4,
+      },
+      provider: 'demo_seed',
+      model: 'resolveai-verified-v1',
+      trace: [
+        { agentId: 'master_agent', stage: 'plan', summary: 'Routed incident query to IT Support Agent', durationMs: 38, status: 'completed' },
+        { agentId: 'it_agent', stage: 'retrieve', summary: 'Retrieved 3 chunks from network-runbook-2026.pdf', durationMs: 112, status: 'completed' },
+        { agentId: 'verifier_agent', stage: 'verify', summary: 'Verified 97.4% groundedness against runbook', durationMs: 54, status: 'completed' },
+      ],
+    },
+  });
+
+  await recordAudit({
+    companyId: company.id,
+    actorUserId: user.id,
+    actorRole: user.role,
+    action: 'demo.session_started',
+    resourceType: 'auth',
+    ipAddress: ipAddress,
+    metadata: { sandbox: true },
+  });
+
+  const tokens = await issueTokens(user);
+  return {
+    user: toPublicUser(user),
+    company: { ...company, isDemo: true },
+    tokens,
+  };
 }

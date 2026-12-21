@@ -20,6 +20,13 @@ import type {
   WorkspaceThreadEntryDTO,
 } from '@resolveai/shared-types';
 
+import {
+  clearOfflineDemoSandbox,
+  isOfflineDemoSandbox,
+  offlineDemoApi,
+  startOfflineDemoSandbox,
+} from './demoSandbox';
+
 const API_BASE = import.meta.env.VITE_API_URL ?? '/api/v1';
 
 const TOKEN_STORAGE_KEY = 'resolveai_tokens';
@@ -89,6 +96,11 @@ async function request<T>(path: string, init: RequestInit = {}, retry = true): P
     }
   }
 
+  const contentType = res.headers.get('content-type') ?? '';
+  if (!contentType.includes('application/json')) {
+    throw new ApiClientError(res.status, 'NON_JSON_RESPONSE', 'Backend API is unavailable');
+  }
+
   const json = (await res.json()) as ApiSuccessResponse<T> | ApiErrorResponse;
   if (!res.ok || !json.success) {
     const errBody = !json.success ? json.error : { code: 'REQUEST_FAILED', message: 'Request failed' };
@@ -110,25 +122,55 @@ export const api = {
   login: (body: { email: string; password: string }) =>
     request<AuthSessionResponseDTO>('/auth/login', { method: 'POST', body: JSON.stringify(body) }),
 
-  logout: (refreshToken: string) =>
-    request<{ loggedOut: boolean }>('/auth/logout', {
+  startDemoSession: async (): Promise<AuthSessionResponseDTO> => {
+    try {
+      clearOfflineDemoSandbox();
+      return await request<AuthSessionResponseDTO>('/auth/demo', { method: 'POST' });
+    } catch (err) {
+      if (
+        err instanceof TypeError ||
+        (err instanceof ApiClientError &&
+          (err.code === 'NON_JSON_RESPONSE' || err.status === 404 || err.status >= 502))
+      ) {
+        return startOfflineDemoSandbox();
+      }
+      throw err;
+    }
+  },
+
+  logout: (refreshToken: string) => {
+    if (isOfflineDemoSandbox()) {
+      clearOfflineDemoSandbox();
+      return Promise.resolve({ loggedOut: true });
+    }
+    return request<{ loggedOut: boolean }>('/auth/logout', {
       method: 'POST',
       body: JSON.stringify({ refreshToken }),
-    }),
+    });
+  },
 
-  getMe: () => request<{ user: AuthUserDTO; company: CompanyDTO }>('/auth/me'),
+  getMe: () =>
+    isOfflineDemoSandbox()
+      ? Promise.resolve(offlineDemoApi.getMe())
+      : request<{ user: AuthUserDTO; company: CompanyDTO }>('/auth/me'),
 
-  getOverview: () => request<DashboardOverviewDTO>('/overview'),
+  getOverview: () =>
+    isOfflineDemoSandbox()
+      ? Promise.resolve(offlineDemoApi.getOverview())
+      : request<DashboardOverviewDTO>('/overview'),
 
   getAgentStatus: () =>
-    request<{
-      enabledAgents: string[];
-      accuracyThreshold: number;
-      aiEngine: { reachable: boolean; details: Record<string, unknown> | null };
-      registry: Record<string, unknown> | null;
-    }>('/agents/status'),
+    isOfflineDemoSandbox()
+      ? Promise.resolve(offlineDemoApi.getAgentStatus())
+      : request<{
+          enabledAgents: string[];
+          accuracyThreshold: number;
+          aiEngine: { reachable: boolean; details: Record<string, unknown> | null };
+          registry: Record<string, unknown> | null;
+        }>('/agents/status'),
 
-  listTasks: () => request<TaskDTO[]>('/tasks'),
+  listTasks: () =>
+    isOfflineDemoSandbox() ? Promise.resolve(offlineDemoApi.listTasks()) : request<TaskDTO[]>('/tasks'),
 
   createTask: (body: {
     title: string;
@@ -139,15 +181,22 @@ export const api = {
     requiresApproval: boolean;
     actionType?: ApprovalDTO['actionType'];
   }) =>
-    request<{ task: TaskDTO; approval: ApprovalDTO | null }>('/tasks', {
-      method: 'POST',
-      body: JSON.stringify(body),
-    }),
+    isOfflineDemoSandbox()
+      ? Promise.resolve(offlineDemoApi.createTask(body))
+      : request<{ task: TaskDTO; approval: ApprovalDTO | null }>('/tasks', {
+          method: 'POST',
+          body: JSON.stringify(body),
+        }),
 
   updateTask: (id: string, body: { status?: TaskDTO['status']; priority?: TaskPriority }) =>
-    request<TaskDTO>(`/tasks/${id}`, { method: 'PATCH', body: JSON.stringify(body) }),
+    isOfflineDemoSandbox()
+      ? Promise.resolve(offlineDemoApi.updateTask(id, body))
+      : request<TaskDTO>(`/tasks/${id}`, { method: 'PATCH', body: JSON.stringify(body) }),
 
-  listApprovals: () => request<ApprovalDTO[]>('/approvals'),
+  listApprovals: () =>
+    isOfflineDemoSandbox()
+      ? Promise.resolve(offlineDemoApi.listApprovals())
+      : request<ApprovalDTO[]>('/approvals'),
 
   reviewApproval: (id: string, body: { decision: 'approved' | 'rejected'; reviewNote?: string }) =>
     request<ApprovalDTO>(`/approvals/${id}/review`, {
@@ -155,7 +204,10 @@ export const api = {
       body: JSON.stringify(body),
     }),
 
-  listDocuments: () => request<DocumentMetaDTO[]>('/documents'),
+  listDocuments: () =>
+    isOfflineDemoSandbox()
+      ? Promise.resolve(offlineDemoApi.listDocuments())
+      : request<DocumentMetaDTO[]>('/documents'),
 
   listUsers: () => request<AuthUserDTO[]>('/users'),
 
@@ -194,10 +246,12 @@ export const api = {
     department?: Department;
     createActionIfProposed?: boolean;
   }) =>
-    request<SolveQueryResponseDTO>('/workspace/solve', {
-      method: 'POST',
-      body: JSON.stringify(body),
-    }),
+    isOfflineDemoSandbox()
+      ? Promise.resolve(offlineDemoApi.solveWorkspaceQuery(body))
+      : request<SolveQueryResponseDTO>('/workspace/solve', {
+          method: 'POST',
+          body: JSON.stringify(body),
+        }),
 
   uploadKnowledgeDocument: (file: File, department: Department) => {
     const form = new FormData();
@@ -210,18 +264,25 @@ export const api = {
   },
 
   classifyProblem: (text: string) =>
-    request<ClassifyProblemDTO>('/analytics/classify', {
-      method: 'POST',
-      body: JSON.stringify({ text }),
-    }),
+    isOfflineDemoSandbox()
+      ? Promise.resolve(offlineDemoApi.classifyProblem(text))
+      : request<ClassifyProblemDTO>('/analytics/classify', {
+          method: 'POST',
+          body: JSON.stringify({ text }),
+        }),
 
   getAnomalies: (metricName?: string) =>
-    request<AnomalyReportDTO>('/analytics/anomalies', {
-      method: 'POST',
-      body: JSON.stringify({ metricName }),
-    }),
+    isOfflineDemoSandbox()
+      ? Promise.resolve(offlineDemoApi.getAnomalies(metricName))
+      : request<AnomalyReportDTO>('/analytics/anomalies', {
+          method: 'POST',
+          body: JSON.stringify({ metricName }),
+        }),
 
-  listWorkflows: () => request<WorkflowDTO[]>('/workflows'),
+  listWorkflows: () =>
+    isOfflineDemoSandbox()
+      ? Promise.resolve(offlineDemoApi.listWorkflows())
+      : request<WorkflowDTO[]>('/workflows'),
 
   createWorkflow: (body: {
     name: string;
@@ -236,7 +297,10 @@ export const api = {
       body: JSON.stringify(body),
     }),
 
-  listWorkspaceThreads: () => request<WorkspaceThreadEntryDTO[]>('/workspace/threads'),
+  listWorkspaceThreads: () =>
+    isOfflineDemoSandbox()
+      ? Promise.resolve(offlineDemoApi.listWorkspaceThreads())
+      : request<WorkspaceThreadEntryDTO[]>('/workspace/threads'),
 
   seedSampleDocuments: () =>
     request<DocumentMetaDTO[]>('/documents/seed-sample', { method: 'POST' }),

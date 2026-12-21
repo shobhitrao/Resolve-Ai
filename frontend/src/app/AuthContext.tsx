@@ -2,14 +2,17 @@ import React, { createContext, useContext, useEffect, useState } from 'react';
 import { io, type Socket } from 'socket.io-client';
 import type { AuthSessionResponseDTO, AuthUserDTO, CompanyDTO } from '@resolveai/shared-types';
 import { api, getStoredTokens, setStoredTokens } from '../lib/api';
+import { clearOfflineDemoSandbox, isOfflineDemoSandbox } from '../lib/demoSandbox';
 
 interface AuthContextValue {
   user: AuthUserDTO | null;
   company: CompanyDTO | null;
+  isDemo: boolean;
   loading: boolean;
   socketConnected: boolean;
   socket: Socket | null;
   applySession: (session: AuthSessionResponseDTO) => void;
+  startDemoSession: () => Promise<void>;
   logout: () => void;
   refreshMe: () => Promise<void>;
 }
@@ -37,6 +40,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     let activeSocket: Socket | null = null;
+    if (isOfflineDemoSandbox()) {
+      api
+        .getMe()
+        .then((res) => {
+          setUser(res.user);
+          setCompany(res.company);
+        })
+        .catch(() => clearOfflineDemoSandbox())
+        .finally(() => setLoading(false));
+      return;
+    }
+
     const tokens = getStoredTokens();
     if (!tokens?.accessToken) {
       setLoading(false);
@@ -64,18 +79,26 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const applySession = (session: AuthSessionResponseDTO) => {
-    setStoredTokens(session.tokens);
+    if (!isOfflineDemoSandbox()) {
+      setStoredTokens(session.tokens);
+      socket?.disconnect();
+      connectSocket(session.tokens.accessToken);
+    }
     setUser(session.user);
     setCompany(session.company);
-    socket?.disconnect();
-    connectSocket(session.tokens.accessToken);
+  };
+
+  const startDemoSession = async () => {
+    const session = await api.startDemoSession();
+    applySession(session);
   };
 
   const logout = () => {
     const tokens = getStoredTokens();
-    if (tokens?.refreshToken) {
+    if (tokens?.refreshToken && !isOfflineDemoSandbox()) {
       void api.logout(tokens.refreshToken).catch(() => {});
     }
+    clearOfflineDemoSandbox();
     setStoredTokens(null);
     setUser(null);
     setCompany(null);
@@ -90,9 +113,22 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setCompany(res.company);
   };
 
+  const isDemo = user?.role === 'demo_visitor' || Boolean(user?.isDemo);
+
   return (
     <AuthContext.Provider
-      value={{ user, company, loading, socketConnected, socket, applySession, logout, refreshMe }}
+      value={{
+        user,
+        company,
+        isDemo,
+        loading,
+        socketConnected,
+        socket,
+        applySession,
+        startDemoSession,
+        logout,
+        refreshMe,
+      }}
     >
       {children}
     </AuthContext.Provider>

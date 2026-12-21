@@ -17,6 +17,7 @@ const ROLE_LABELS: Record<UserRole, string> = {
   company_admin: 'Company Admin',
   manager: 'Manager',
   employee: 'Employee',
+  demo_visitor: 'Demo Visitor',
 };
 
 const AGENT_LABELS: Record<string, string> = {

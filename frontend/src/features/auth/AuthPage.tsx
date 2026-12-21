@@ -21,9 +21,11 @@ export type AuthMode = 'register' | 'login' | 'forgot';
 export function AuthPage({
   initialMode = 'login',
   onBackToLanding,
+  onStartDemo,
 }: {
   initialMode?: AuthMode;
   onBackToLanding?: () => void;
+  onStartDemo?: () => void;
 }) {
   const { applySession } = useAuth();
   const { theme, toggleTheme } = useTheme();
@@ -312,6 +314,20 @@ export function AuthPage({
                         ? 'Request recovery'
                         : 'Sign in'}
                 </GlassButton>
+
+                {onStartDemo && mode !== 'forgot' && (
+                  <div className="border-t border-[var(--border-hairline)] pt-4">
+                    <GlassButton
+                      type="button"
+                      variant="glass"
+                      size="lg"
+                      onClick={onStartDemo}
+                      className="w-full"
+                    >
+                      Try Live Demo (No Sign-Up Required)
+                    </GlassButton>
+                  </div>
+                )}
 
                 {mode === 'forgot' && (
                   <div className="text-center">

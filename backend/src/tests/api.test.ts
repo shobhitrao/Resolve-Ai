@@ -196,4 +196,77 @@ describe('ResolveAI Core API — Auth, Multi-Tenancy, RBAC & HITL Approvals', ()
       .send({ refreshToken: acme.tokens.refreshToken });
     expect(postLogoutRefresh.status).toBe(401);
   });
+
+  it('provisions isolated ephemeral demo sessions and blocks admin/user access', async () => {
+    const realCompany = await registerCompany('Real Private Org', 'ceo@private.test');
+
+    const demo1Res = await request(app).post('/api/v1/auth/demo');
+    expect(demo1Res.status).toBe(200);
+    const demo1 = demo1Res.body.data;
+    expect(demo1.user.role).toBe('demo_visitor');
+    expect(demo1.user.isDemo).toBe(true);
+    expect(demo1.company.isDemo).toBe(true);
+
+    const demo2Res = await request(app).post('/api/v1/auth/demo');
+    expect(demo2Res.status).toBe(200);
+    const demo2 = demo2Res.body.data;
+    expect(demo2.company.id).not.toBe(demo1.company.id);
+
+    // Demo overview has realistic seeded metrics
+    const overviewRes = await request(app)
+      .get('/api/v1/overview')
+      .set('Authorization', `Bearer ${demo1.tokens.accessToken}`);
+    expect(overviewRes.status).toBe(200);
+    expect(overviewRes.body.data.metrics.totalTasks).toBeGreaterThanOrEqual(4);
+    expect(overviewRes.body.data.metrics.pendingApprovals).toBeGreaterThanOrEqual(2);
+
+    // Demo visitor can create a task in their own sandbox, isolated from demo2 & realCompany
+    const createdTaskRes = await request(app)
+      .post('/api/v1/tasks')
+      .set('Authorization', `Bearer ${demo1.tokens.accessToken}`)
+      .send({
+        title: 'Recruiter sandbox test task',
+        description: 'Testing isolated demo task creation.',
+        department: 'it',
+        priority: 'medium',
+        requiresApproval: false,
+      });
+    expect(createdTaskRes.status).toBe(201);
+
+    const demo2Tasks = await request(app)
+      .get('/api/v1/tasks')
+      .set('Authorization', `Bearer ${demo2.tokens.accessToken}`);
+    expect(demo2Tasks.status).toBe(200);
+    expect(demo2Tasks.body.data.some((t: any) => t.title === 'Recruiter sandbox test task')).toBe(false);
+
+    const realTasks = await request(app)
+      .get('/api/v1/tasks')
+      .set('Authorization', `Bearer ${realCompany.tokens.accessToken}`);
+    expect(realTasks.body.data.some((t: any) => t.title === 'Recruiter sandbox test task')).toBe(false);
+
+    // Demo visitor is strictly blocked from real users, audit logs, and admin mutations
+    const usersBlocked = await request(app)
+      .get('/api/v1/users')
+      .set('Authorization', `Bearer ${demo1.tokens.accessToken}`);
+    expect(usersBlocked.status).toBe(403);
+
+    const auditBlocked = await request(app)
+      .get('/api/v1/audit-logs')
+      .set('Authorization', `Bearer ${demo1.tokens.accessToken}`);
+    expect(auditBlocked.status).toBe(403);
+
+    const companyBlocked = await request(app)
+      .patch('/api/v1/company')
+      .set('Authorization', `Bearer ${demo1.tokens.accessToken}`)
+      .send({ accuracyThreshold: 70 });
+    expect(companyBlocked.status).toBe(403);
+
+    // Demo visitor gets clearly labeled simulated response when AI Engine is offline
+    const solveRes = await request(app)
+      .post('/api/v1/workspace/solve')
+      .set('Authorization', `Bearer ${demo1.tokens.accessToken}`)
+      .send({ query: 'Check WireGuard MTU settings', department: 'it' });
+    expect(solveRes.status).toBe(200);
+    expect(solveRes.body.data.provider).toBe('demo_simulator');
+  });
 });

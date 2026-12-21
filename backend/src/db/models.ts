@@ -25,7 +25,7 @@ const userSchema = new Schema(
     passwordHash: { type: String, required: true },
     role: {
       type: String,
-      enum: ['super_admin', 'company_admin', 'manager', 'employee'],
+      enum: ['super_admin', 'company_admin', 'manager', 'employee', 'demo_visitor'],
       default: 'employee',
     },
     department: { type: String, default: 'general' },

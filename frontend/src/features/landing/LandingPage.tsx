@@ -116,8 +116,12 @@ const INTEGRATIONS = [
 
 export function LandingPage({
   onOpenAuth,
+  onStartDemo,
+  demoError,
 }: {
   onOpenAuth: (mode: 'login' | 'register' | 'forgot') => void;
+  onStartDemo: () => void;
+  demoError?: string | null;
 }) {
   const { theme, toggleTheme } = useTheme();
   const [activeScenarioId, setActiveScenarioId] = useState<string>('it');
@@ -189,8 +193,8 @@ export function LandingPage({
             >
               Sign in
             </button>
-            <GlassButton variant="primary" size="sm" onClick={() => onOpenAuth('register')}>
-              Launch workspace
+            <GlassButton variant="primary" size="sm" onClick={onStartDemo}>
+              Try Live Demo
               <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.5} />
             </GlassButton>
           </div>
@@ -219,21 +223,18 @@ export function LandingPage({
             </p>
 
             <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
-              <GlassButton variant="primary" size="lg" onClick={() => onOpenAuth('register')}>
+              <GlassButton variant="primary" size="lg" onClick={onStartDemo}>
+                <Play className="h-4 w-4" strokeWidth={1.5} />
+                Try Live Demo
+              </GlassButton>
+              <GlassButton variant="glass" size="lg" onClick={() => onOpenAuth('register')}>
                 Create organization workspace
                 <ArrowRight className="h-4 w-4" strokeWidth={1.5} />
               </GlassButton>
-              <GlassButton
-                variant="glass"
-                size="lg"
-                onClick={() => {
-                  document.getElementById('preview')?.scrollIntoView({ behavior: 'smooth' });
-                }}
-              >
-                <Play className="h-4 w-4 text-[var(--accent-primary)]" strokeWidth={1.5} />
-                Explore live preview
-              </GlassButton>
             </div>
+            {demoError && (
+              <div className="mt-3 text-xs text-[var(--status-error)]">{demoError}</div>
+            )}
           </motion.div>
 
           {/* Interactive AI Workspace Preview */}

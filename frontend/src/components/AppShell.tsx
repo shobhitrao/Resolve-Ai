@@ -26,6 +26,7 @@ import {
   Users,
   X,
 } from 'lucide-react';
+import type { UserRole } from '@resolveai/shared-types';
 import { useAuth } from '../app/AuthContext';
 import { useTheme } from '../app/ThemeContext';
 import { formatDepartment, formatRole } from '../lib/formatters';
@@ -63,7 +64,7 @@ interface NavItem {
   icon: React.ComponentType<{ className?: string; strokeWidth?: number }>;
   badge?: number;
   group: 'core' | 'build' | 'governance';
-  roles?: Array<'super_admin' | 'company_admin' | 'manager' | 'employee'>;
+  roles?: UserRole[];
 }
 
 const ROUTE_META: Record<NavRoute, { title: string; subtitle: string }> = {
@@ -90,6 +91,9 @@ export function AppShell({
   pendingApprovalsCount,
   notifications = [],
   onClearNotifications,
+  isDemo = false,
+  onExitDemo,
+  onCreateAccountFromDemo,
   children,
 }: {
   activeRoute: NavRoute;
@@ -97,6 +101,9 @@ export function AppShell({
   pendingApprovalsCount: number;
   notifications?: NotificationItem[];
   onClearNotifications?: () => void;
+  isDemo?: boolean;
+  onExitDemo?: () => void;
+  onCreateAccountFromDemo?: () => void;
   children: React.ReactNode;
 }) {
   const { user, company, socketConnected, logout } = useAuth();
@@ -178,8 +185,9 @@ export function AppShell({
   ];
 
   const renderSidebarContent = (isCompact: boolean) => (
-    <div className="glass-surface-elevated glass-refraction-edge flex h-full flex-col justify-between rounded-2xl p-3">
-      <div className="min-h-0 flex-1 overflow-y-auto pr-0.5">
+    <div className="glass-surface-elevated glass-refraction-edge flex h-full flex-col rounded-2xl p-3">
+      {/* Pinned Sidebar Header */}
+      <div className="shrink-0">
         <div
           className={`flex items-center ${
             isCompact ? 'justify-center' : 'justify-between'
@@ -221,8 +229,11 @@ export function AppShell({
             <ChevronRight className="h-4 w-4" />
           </button>
         )}
+      </div>
 
-        <nav className="mt-4 space-y-5" aria-label="Primary navigation">
+      {/* Independently Scrollable Navigation List */}
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain py-3 pr-1">
+        <nav className="space-y-5" aria-label="Primary navigation">
           {groups.map((grp) => {
             const items = visibleNavItems.filter((i) => i.group === grp.key);
             if (items.length === 0) return null;
@@ -286,8 +297,8 @@ export function AppShell({
         </nav>
       </div>
 
-      {/* Sidebar Footer */}
-      <div className="mt-3 space-y-2 border-t border-[var(--border-hairline)] pt-3">
+      {/* Pinned Sidebar Footer */}
+      <div className="mt-2 shrink-0 space-y-2 border-t border-[var(--border-hairline)] pt-3">
         {!isCompact && (
           <div className="flex items-center justify-between px-2 text-[11px]">
             <span className="text-[var(--text-muted)]">Realtime stream</span>
@@ -409,6 +420,33 @@ export function AppShell({
           </div>
 
           <div className="flex items-center gap-2">
+            {isDemo && (
+              <div className="flex items-center gap-2">
+                <span className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--accent-primary)]/30 bg-[var(--accent-primary)]/12 px-2.5 py-1 text-xs font-medium text-[var(--accent-primary)]">
+                  <span className="h-1.5 w-1.5 rounded-full bg-[var(--accent-primary)]" />
+                  Demo Mode
+                </span>
+                {onCreateAccountFromDemo && (
+                  <button
+                    type="button"
+                    onClick={onCreateAccountFromDemo}
+                    className="hidden h-8 cursor-pointer items-center rounded-xl bg-[var(--accent-primary)] px-3 text-xs font-medium text-white transition-colors hover:bg-[var(--accent-primary-hover)] sm:inline-flex"
+                  >
+                    Create Account
+                  </button>
+                )}
+                {onExitDemo && (
+                  <button
+                    type="button"
+                    onClick={onExitDemo}
+                    className="h-8 cursor-pointer rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-xs font-medium text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)]"
+                  >
+                    Exit Demo
+                  </button>
+                )}
+              </div>
+            )}
+
             {/* Quick Command Trigger */}
             <button
               type="button"

@@ -33,6 +33,15 @@ export function createApp() {
   if (env.NODE_ENV !== 'test') {
     app.use(pinoHttp({ logger }));
     app.use(
+      '/api/v1/auth/demo',
+      rateLimit({
+        windowMs: 15 * 60 * 1000,
+        limit: 20,
+        standardHeaders: 'draft-7',
+        legacyHeaders: false,
+      }),
+    );
+    app.use(
       '/api/v1/auth',
       rateLimit({
         windowMs: 15 * 60 * 1000,

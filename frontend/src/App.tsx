@@ -25,8 +25,10 @@ import { WorkspacePage } from './features/workspace/WorkspacePage';
 import { api } from './lib/api';
 
 function AuthenticatedApp() {
-  const { user, loading, socket } = useAuth();
+  const { user, isDemo, loading, socket, startDemoSession, logout } = useAuth();
   const [unauthView, setUnauthView] = useState<'landing' | AuthMode>('landing');
+  const [demoBooting, setDemoBooting] = useState(() => window.location.pathname === '/demo');
+  const [demoError, setDemoError] = useState<string | null>(null);
   const [route, setRoute] = useState<NavRoute>('overview');
   const [pendingApprovals, setPendingApprovals] = useState(0);
   const [refreshKey, setRefreshKey] = useState(0);
@@ -34,6 +36,30 @@ function AuthenticatedApp() {
 
   const [workspaceSeedAgent, setWorkspaceSeedAgent] = useState<string | undefined>(undefined);
   const [workspaceSeedDept, setWorkspaceSeedDept] = useState<Department | undefined>(undefined);
+
+  useEffect(() => {
+    if (loading) return;
+    if (window.location.pathname !== '/demo') return;
+
+    if (user) {
+      window.history.replaceState(null, '', '/');
+      setRoute('overview');
+      setDemoBooting(false);
+      return;
+    }
+
+    setDemoBooting(true);
+    setDemoError(null);
+    void startDemoSession()
+      .then(() => {
+        window.history.replaceState(null, '', '/');
+        setRoute('overview');
+      })
+      .catch((err) => {
+        setDemoError(err instanceof Error ? err.message : 'Unable to start demo session');
+      })
+      .finally(() => setDemoBooting(false));
+  }, [loading, user]);
 
   useEffect(() => {
     if (!user) return;
@@ -92,23 +118,48 @@ function AuthenticatedApp() {
     };
   }, [socket]);
 
-  if (loading) {
+  if (loading || demoBooting) {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-[var(--bg-canvas)] text-[var(--text-muted)]">
-        <BrandLogo size="lg" subtitle="Initializing enterprise workspace..." />
+        <BrandLogo
+          size="lg"
+          subtitle={
+            demoBooting ? 'Preparing ResolveAI Demo Workspace...' : 'Initializing enterprise workspace...'
+          }
+        />
       </div>
     );
   }
 
+  const handleLaunchDemo = async () => {
+    setDemoError(null);
+    setDemoBooting(true);
+    try {
+      await startDemoSession();
+      setRoute('overview');
+    } catch (err) {
+      setDemoError(err instanceof Error ? err.message : 'Unable to start demo session');
+    } finally {
+      setDemoBooting(false);
+    }
+  };
+
   if (!user) {
     if (unauthView === 'landing') {
-      return <LandingPage onOpenAuth={(mode) => setUnauthView(mode)} />;
+      return (
+        <LandingPage
+          onOpenAuth={(mode) => setUnauthView(mode)}
+          onStartDemo={() => void handleLaunchDemo()}
+          demoError={demoError}
+        />
+      );
     }
     return (
       <AuthPage
         key={unauthView}
         initialMode={unauthView}
         onBackToLanding={() => setUnauthView('landing')}
+        onStartDemo={() => void handleLaunchDemo()}
       />
     );
   }
@@ -178,6 +229,15 @@ function AuthenticatedApp() {
       pendingApprovalsCount={pendingApprovals}
       notifications={notifications}
       onClearNotifications={() => setNotifications([])}
+      isDemo={isDemo}
+      onExitDemo={() => {
+        logout();
+        setUnauthView('landing');
+      }}
+      onCreateAccountFromDemo={() => {
+        logout();
+        setUnauthView('register');
+      }}
     >
       {renderRoute()}
     </AppShell>

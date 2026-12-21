@@ -3,7 +3,13 @@ import { z } from 'zod';
 import { getStore } from '../../db/store.js';
 import { authenticateJwt, asyncHandler } from '../../middleware/auth.js';
 import { unauthorized } from '../../utils/errors.js';
-import { loginUser, logoutSession, refreshAuthSession, registerWorkspace } from './auth.service.js';
+import {
+  loginUser,
+  logoutSession,
+  refreshAuthSession,
+  registerWorkspace,
+  startDemoSession,
+} from './auth.service.js';
 
 const registerSchema = z.object({
   companyName: z.string().min(2).max(80),
@@ -38,6 +44,14 @@ authRouter.post(
   asyncHandler(async (req, res) => {
     const body = loginSchema.parse(req.body);
     const session = await loginUser({ ...body, ipAddress: req.ip });
+    res.status(200).json({ success: true, data: session });
+  }),
+);
+
+authRouter.post(
+  '/demo',
+  asyncHandler(async (req, res) => {
+    const session = await startDemoSession(req.ip);
     res.status(200).json({ success: true, data: session });
   }),
 );
@@ -85,9 +99,10 @@ authRouter.get(
           role: user.role,
           department: user.department,
           isActive: user.isActive,
+          isDemo: user.role === 'demo_visitor',
           createdAt: user.createdAt,
         },
-        company,
+        company: { ...company, isDemo: user.role === 'demo_visitor' },
       },
     });
   }),
