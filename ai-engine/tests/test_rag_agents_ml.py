@@ -90,3 +90,32 @@ def test_problem_classifier_routes_departments() -> None:
     assert clf.predict("VPN TLS timeout on port 443")["predictedDepartment"] == "it"
     assert clf.predict("Annual paid leave carryover policy")["predictedDepartment"] == "hr"
     assert clf.predict("Forecast next quarter sales revenue from CSV")["predictedDepartment"] == "data"
+
+
+def test_anomaly_pipeline_selects_requested_dataset(tmp_path) -> None:
+    csv_a = "month,revenue\nJan,100\nFeb,110\nMar,120\nApr,130\nMay,140\nJun,150\n".encode("utf-8")
+    csv_b = "month,revenue\nJan,500\nFeb,520\nMar,540\nApr,560\nMay,580\nJun,600\n".encode("utf-8")
+    parse_document_bytes(
+        doc_id="doc-a",
+        company_id="company-ds",
+        filename="alpha.csv",
+        department="data",
+        raw_bytes=csv_a,
+        dataset_root=str(tmp_path),
+    )
+    parse_document_bytes(
+        doc_id="doc-b",
+        company_id="company-ds",
+        filename="beta.csv",
+        department="data",
+        raw_bytes=csv_b,
+        dataset_root=str(tmp_path),
+    )
+    report_b = run_anomaly_and_forecast(
+        company_id="company-ds",
+        metric_name="revenue",
+        dataset_name="beta.csv",
+        dataset_root=str(tmp_path),
+    )
+    assert report_b["source"] == "beta.csv"
+    assert report_b["summary"]["mean"] == 550.0

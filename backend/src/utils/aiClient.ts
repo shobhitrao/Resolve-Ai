@@ -132,22 +132,29 @@ export async function ingestDocumentToAiEngine(input: {
 
   const bodyBytes = Buffer.concat(parts);
   const { timestamp, signature } = signAiPayload(bodyBytes);
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 60000);
 
-  const res = await fetch(`${env.AI_ENGINE_URL}/api/v1/rag/ingest`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': `multipart/form-data; boundary=${boundary}`,
-      'X-ResolveAI-Timestamp': timestamp,
-      'X-ResolveAI-Signature': signature,
-    },
-    body: bodyBytes,
-  });
+  try {
+    const res = await fetch(`${env.AI_ENGINE_URL}/api/v1/rag/ingest`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': `multipart/form-data; boundary=${boundary}`,
+        'X-ResolveAI-Timestamp': timestamp,
+        'X-ResolveAI-Signature': signature,
+      },
+      body: bodyBytes,
+      signal: controller.signal,
+    });
 
-  if (!res.ok) {
-    const errText = await res.text();
-    throw new Error(`AI Engine ingest failed (${res.status}): ${errText}`);
+    if (!res.ok) {
+      const errText = await res.text();
+      throw new Error(`AI Engine ingest failed (${res.status}): ${errText}`);
+    }
+    return (await res.json()) as { chunkCount: number; datasetPersisted: boolean };
+  } finally {
+    clearTimeout(timer);
   }
-  return (await res.json()) as { chunkCount: number; datasetPersisted: boolean };
 }
 
 export async function storeVerifiedMemory(input: {
@@ -175,12 +182,14 @@ export async function classifyProblemWithAiEngine(text: string): Promise<Classif
 export async function getAnomaliesFromAiEngine(input: {
   companyId: string;
   metricName?: string;
+  datasetName?: string;
   values?: number[];
   labels?: string[];
 }): Promise<AnomalyReportDTO> {
   return postSignedJson<AnomalyReportDTO>('/api/v1/ml/anomalies', {
     company_id: input.companyId,
     metric_name: input.metricName ?? 'revenue',
+    dataset_name: input.datasetName,
     values: input.values,
     labels: input.labels,
   });

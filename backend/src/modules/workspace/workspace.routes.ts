@@ -107,6 +107,7 @@ const classifySchema = z.object({
 
 const anomalySchema = z.object({
   metricName: z.string().max(80).optional(),
+  datasetName: z.string().max(160).optional(),
   values: z.array(z.number()).optional(),
   labels: z.array(z.string()).optional(),
 });

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Cpu, ShieldCheck } from 'lucide-react';
 import { useAuth } from '../../app/AuthContext';
+import { useRequireAuth } from '../../app/GuestAuthContext';
 import { GlassButton } from '../../components/ui/GlassButton';
 import { LoadingSkeleton } from '../../components/ui/States';
 import { ApiClientError, api } from '../../lib/api';
@@ -8,6 +9,7 @@ import { formatAgent } from '../../lib/formatters';
 
 export function AdminPage() {
   const { user, company, refreshMe } = useAuth();
+  const { requireAuth } = useRequireAuth();
   const [agentStatus, setAgentStatus] = useState<{
     aiEngine: { reachable: boolean; details: Record<string, unknown> | null };
     enabledAgents: string[];
@@ -37,6 +39,14 @@ export function AdminPage() {
   }, []);
 
   const handleThresholdSave = async () => {
+    if (
+      !requireAuth({
+        actionLabel: 'Save Groundedness Gate',
+        message: 'Sign in to save workspace settings.',
+      })
+    ) {
+      return;
+    }
     setSaving(true);
     setSavedMsg(null);
     setError(null);

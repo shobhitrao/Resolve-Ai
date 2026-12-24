@@ -1,41 +1,99 @@
-import { useEffect, useState } from 'react';
+import { Suspense, lazy, useEffect, useState } from 'react';
 import type { Department } from '@resolveai/shared-types';
 import { AuthProvider, useAuth } from './app/AuthContext';
+import { GuestAuthProvider } from './app/GuestAuthContext';
 import { ThemeProvider } from './app/ThemeContext';
 import { AppShell, type NavRoute, type NotificationItem } from './components/AppShell';
+import { LoginModal } from './components/auth/LoginModal';
 import { BrandLogo } from './components/ui/BrandLogo';
-import { AppErrorBoundary, NotFoundState } from './components/ui/States';
-import { AdminPage } from './features/admin/AdminPage';
-import { AgentsPage } from './features/agents/AgentsPage';
-import { AnalyticsPage } from './features/analytics/AnalyticsPage';
-import { ApprovalsPage } from './features/approvals/ApprovalsPage';
-import { AuditLogsPage } from './features/audit/AuditLogsPage';
-import { AuthPage, type AuthMode } from './features/auth/AuthPage';
-import { DocumentsPage } from './features/documents/DocumentsPage';
-import { IntegrationsPage } from './features/integrations/IntegrationsPage';
-import { KnowledgePage } from './features/knowledge/KnowledgePage';
-import { LandingPage } from './features/landing/LandingPage';
-import { OverviewPage } from './features/overview/OverviewPage';
-import { ProfilePage } from './features/profile/ProfilePage';
-import { SettingsPage } from './features/settings/SettingsPage';
-import { TasksPage } from './features/tasks/TasksPage';
-import { TeamPage } from './features/team/TeamPage';
-import { WorkflowsPage } from './features/workflows/WorkflowsPage';
-import { WorkspacePage } from './features/workspace/WorkspacePage';
+import { AppErrorBoundary, LoadingSkeleton, NotFoundState } from './components/ui/States';
 import { api } from './lib/api';
+
+const AdminPage = lazy(() =>
+  import('./features/admin/AdminPage').then((m) => ({ default: m.AdminPage })),
+);
+const AgentsPage = lazy(() =>
+  import('./features/agents/AgentsPage').then((m) => ({ default: m.AgentsPage })),
+);
+const AnalyticsPage = lazy(() =>
+  import('./features/analytics/AnalyticsPage').then((m) => ({ default: m.AnalyticsPage })),
+);
+const ApprovalsPage = lazy(() =>
+  import('./features/approvals/ApprovalsPage').then((m) => ({ default: m.ApprovalsPage })),
+);
+const AuditLogsPage = lazy(() =>
+  import('./features/audit/AuditLogsPage').then((m) => ({ default: m.AuditLogsPage })),
+);
+const DocumentsPage = lazy(() =>
+  import('./features/documents/DocumentsPage').then((m) => ({ default: m.DocumentsPage })),
+);
+const IntegrationsPage = lazy(() =>
+  import('./features/integrations/IntegrationsPage').then((m) => ({ default: m.IntegrationsPage })),
+);
+const KnowledgePage = lazy(() =>
+  import('./features/knowledge/KnowledgePage').then((m) => ({ default: m.KnowledgePage })),
+);
+const OverviewPage = lazy(() =>
+  import('./features/overview/OverviewPage').then((m) => ({ default: m.OverviewPage })),
+);
+const ProfilePage = lazy(() =>
+  import('./features/profile/ProfilePage').then((m) => ({ default: m.ProfilePage })),
+);
+const SettingsPage = lazy(() =>
+  import('./features/settings/SettingsPage').then((m) => ({ default: m.SettingsPage })),
+);
+const TasksPage = lazy(() =>
+  import('./features/tasks/TasksPage').then((m) => ({ default: m.TasksPage })),
+);
+const TeamPage = lazy(() =>
+  import('./features/team/TeamPage').then((m) => ({ default: m.TeamPage })),
+);
+const WorkflowsPage = lazy(() =>
+  import('./features/workflows/WorkflowsPage').then((m) => ({ default: m.WorkflowsPage })),
+);
+const WorkspacePage = lazy(() =>
+  import('./features/workspace/WorkspacePage').then((m) => ({ default: m.WorkspacePage })),
+);
+
+const ROUTE_STORAGE_KEY = 'resolveai_active_route';
+const VALID_ROUTES = new Set<NavRoute>([
+  'overview',
+  'workspace',
+  'agents',
+  'tasks',
+  'approvals',
+  'workflows',
+  'knowledge',
+  'documents',
+  'analytics',
+  'integrations',
+  'team',
+  'audit',
+  'admin',
+  'settings',
+  'profile',
+]);
+
+function getInitialRoute(): NavRoute {
+  const saved = sessionStorage.getItem(ROUTE_STORAGE_KEY) as NavRoute | null;
+  return saved && VALID_ROUTES.has(saved) ? saved : 'overview';
+}
 
 function AuthenticatedApp() {
   const { user, isDemo, loading, socket, startDemoSession, logout } = useAuth();
-  const [unauthView, setUnauthView] = useState<'landing' | AuthMode>('landing');
   const [demoBooting, setDemoBooting] = useState(() => window.location.pathname === '/demo');
-  const [demoError, setDemoError] = useState<string | null>(null);
-  const [route, setRoute] = useState<NavRoute>('overview');
+  const [route, setRouteState] = useState<NavRoute>(getInitialRoute);
   const [pendingApprovals, setPendingApprovals] = useState(0);
   const [refreshKey, setRefreshKey] = useState(0);
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
 
   const [workspaceSeedAgent, setWorkspaceSeedAgent] = useState<string | undefined>(undefined);
   const [workspaceSeedDept, setWorkspaceSeedDept] = useState<Department | undefined>(undefined);
+
+  const setRoute = (next: NavRoute) => {
+    sessionStorage.setItem(ROUTE_STORAGE_KEY, next);
+    setRouteState(next);
+  };
 
   useEffect(() => {
     if (loading) return;
@@ -49,20 +107,16 @@ function AuthenticatedApp() {
     }
 
     setDemoBooting(true);
-    setDemoError(null);
     void startDemoSession()
       .then(() => {
         window.history.replaceState(null, '', '/');
         setRoute('overview');
       })
-      .catch((err) => {
-        setDemoError(err instanceof Error ? err.message : 'Unable to start demo session');
-      })
+      .catch(() => {})
       .finally(() => setDemoBooting(false));
   }, [loading, user]);
 
   useEffect(() => {
-    if (!user) return;
     void api
       .getOverview()
       .then((d) => setPendingApprovals(d.metrics.pendingApprovals))
@@ -128,39 +182,6 @@ function AuthenticatedApp() {
           }
         />
       </div>
-    );
-  }
-
-  const handleLaunchDemo = async () => {
-    setDemoError(null);
-    setDemoBooting(true);
-    try {
-      await startDemoSession();
-      setRoute('overview');
-    } catch (err) {
-      setDemoError(err instanceof Error ? err.message : 'Unable to start demo session');
-    } finally {
-      setDemoBooting(false);
-    }
-  };
-
-  if (!user) {
-    if (unauthView === 'landing') {
-      return (
-        <LandingPage
-          onOpenAuth={(mode) => setUnauthView(mode)}
-          onStartDemo={() => void handleLaunchDemo()}
-          demoError={demoError}
-        />
-      );
-    }
-    return (
-      <AuthPage
-        key={unauthView}
-        initialMode={unauthView}
-        onBackToLanding={() => setUnauthView('landing')}
-        onStartDemo={() => void handleLaunchDemo()}
-      />
     );
   }
 
@@ -232,14 +253,15 @@ function AuthenticatedApp() {
       isDemo={isDemo}
       onExitDemo={() => {
         logout();
-        setUnauthView('landing');
+        setRoute('overview');
       }}
       onCreateAccountFromDemo={() => {
         logout();
-        setUnauthView('register');
+        setRoute('overview');
       }}
     >
-      {renderRoute()}
+      <Suspense fallback={<LoadingSkeleton rows={5} />}>{renderRoute()}</Suspense>
+      <LoginModal />
     </AppShell>
   );
 }
@@ -249,7 +271,9 @@ export function App() {
     <AppErrorBoundary>
       <ThemeProvider>
         <AuthProvider>
-          <AuthenticatedApp />
+          <GuestAuthProvider>
+            <AuthenticatedApp />
+          </GuestAuthProvider>
         </AuthProvider>
       </ThemeProvider>
     </AppErrorBoundary>

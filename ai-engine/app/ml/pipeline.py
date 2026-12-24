@@ -82,7 +82,7 @@ class ProblemClassifier:
         eval_pipe = Pipeline(
             [
                 ("tfidf", TfidfVectorizer(ngram_range=(1, 2), sublinear_tf=True, stop_words="english")),
-                ("clf", LogisticRegression(C=4.0, max_iter=500, random_state=42)),
+                ("clf", LogisticRegression(alpha=0.25, max_iter=500, random_state=42)),
             ]
         )
         eval_pipe.fit(X_train, y_train)
@@ -93,7 +93,7 @@ class ProblemClassifier:
         self.pipeline = Pipeline(
             [
                 ("tfidf", TfidfVectorizer(ngram_range=(1, 2), sublinear_tf=True, stop_words="english")),
-                ("clf", LogisticRegression(C=4.0, max_iter=500, random_state=42)),
+                ("clf", LogisticRegression(alpha=0.25, max_iter=500, random_state=42)),
             ]
         )
         self.pipeline.fit(texts, labels)
@@ -123,6 +123,7 @@ def run_anomaly_and_forecast(
     *,
     company_id: str,
     metric_name: str = "revenue",
+    dataset_name: str | None = None,
     values: list[float] | None = None,
     labels: list[str] | None = None,
     dataset_root: str = "./data/datasets",
@@ -139,7 +140,18 @@ def run_anomaly_and_forecast(
         # Check if tenant uploaded a CSV/XLSX dataset with numeric columns
         tenant_dir = Path(dataset_root) / company_id
         if tenant_dir.exists():
-            for path in sorted([*tenant_dir.glob("*.csv"), *tenant_dir.glob("*.xlsx")]):
+            candidates = sorted([*tenant_dir.glob("*.csv"), *tenant_dir.glob("*.xlsx")])
+            if dataset_name:
+                target_lower = dataset_name.strip().lower()
+                matched = [
+                    p
+                    for p in candidates
+                    if (p.name.split("_", 1)[1] if "_" in p.name else p.name).lower() == target_lower
+                    or p.name.lower() == target_lower
+                ]
+                if matched:
+                    candidates = matched
+            for path in candidates:
                 try:
                     df = pd.read_csv(path) if path.suffix.lower() == ".csv" else pd.read_excel(path)
                     num_cols = df.select_dtypes(include=[np.number]).columns.tolist()

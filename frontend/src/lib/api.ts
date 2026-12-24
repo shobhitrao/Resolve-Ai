@@ -31,6 +31,10 @@ const API_BASE = import.meta.env.VITE_API_URL ?? '/api/v1';
 
 const TOKEN_STORAGE_KEY = 'resolveai_tokens';
 
+function isGuestPreviewActive(): boolean {
+  return isOfflineDemoSandbox() || !getStoredTokens()?.accessToken;
+}
+
 export function getStoredTokens(): AuthTokensDTO | null {
   const raw = localStorage.getItem(TOKEN_STORAGE_KEY);
   if (!raw) return null;
@@ -59,22 +63,36 @@ export class ApiClientError extends Error {
   }
 }
 
+let refreshInFlight: Promise<AuthTokensDTO | null> | null = null;
+
 async function refreshSessionTokens(): Promise<AuthTokensDTO | null> {
+  if (refreshInFlight) return refreshInFlight;
+
   const current = getStoredTokens();
   if (!current?.refreshToken) return null;
 
-  const res = await fetch(`${API_BASE}/auth/refresh`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ refreshToken: current.refreshToken }),
-  });
-  if (!res.ok) {
-    setStoredTokens(null);
-    return null;
-  }
-  const payload = (await res.json()) as ApiSuccessResponse<{ tokens: AuthTokensDTO }>;
-  setStoredTokens(payload.data.tokens);
-  return payload.data.tokens;
+  refreshInFlight = (async () => {
+    try {
+      const res = await fetch(`${API_BASE}/auth/refresh`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ refreshToken: current.refreshToken }),
+      });
+      if (!res.ok) {
+        setStoredTokens(null);
+        return null;
+      }
+      const payload = (await res.json()) as ApiSuccessResponse<{ tokens: AuthTokensDTO }>;
+      setStoredTokens(payload.data.tokens);
+      return payload.data.tokens;
+    } catch {
+      return null;
+    } finally {
+      refreshInFlight = null;
+    }
+  })();
+
+  return refreshInFlight;
 }
 
 async function request<T>(path: string, init: RequestInit = {}, retry = true): Promise<T> {
@@ -155,12 +173,12 @@ export const api = {
       : request<{ user: AuthUserDTO; company: CompanyDTO }>('/auth/me'),
 
   getOverview: () =>
-    isOfflineDemoSandbox()
+    isGuestPreviewActive()
       ? Promise.resolve(offlineDemoApi.getOverview())
       : request<DashboardOverviewDTO>('/overview'),
 
   getAgentStatus: () =>
-    isOfflineDemoSandbox()
+    isGuestPreviewActive()
       ? Promise.resolve(offlineDemoApi.getAgentStatus())
       : request<{
           enabledAgents: string[];
@@ -170,7 +188,7 @@ export const api = {
         }>('/agents/status'),
 
   listTasks: () =>
-    isOfflineDemoSandbox() ? Promise.resolve(offlineDemoApi.listTasks()) : request<TaskDTO[]>('/tasks'),
+    isGuestPreviewActive() ? Promise.resolve(offlineDemoApi.listTasks()) : request<TaskDTO[]>('/tasks'),
 
   createTask: (body: {
     title: string;
@@ -194,7 +212,7 @@ export const api = {
       : request<TaskDTO>(`/tasks/${id}`, { method: 'PATCH', body: JSON.stringify(body) }),
 
   listApprovals: () =>
-    isOfflineDemoSandbox()
+    isGuestPreviewActive()
       ? Promise.resolve(offlineDemoApi.listApprovals())
       : request<ApprovalDTO[]>('/approvals'),
 
@@ -205,7 +223,7 @@ export const api = {
     }),
 
   listDocuments: () =>
-    isOfflineDemoSandbox()
+    isGuestPreviewActive()
       ? Promise.resolve(offlineDemoApi.listDocuments())
       : request<DocumentMetaDTO[]>('/documents'),
 
@@ -271,16 +289,16 @@ export const api = {
           body: JSON.stringify({ text }),
         }),
 
-  getAnomalies: (metricName?: string) =>
-    isOfflineDemoSandbox()
+  getAnomalies: (metricName?: string, datasetName?: string) =>
+    isGuestPreviewActive()
       ? Promise.resolve(offlineDemoApi.getAnomalies(metricName))
       : request<AnomalyReportDTO>('/analytics/anomalies', {
           method: 'POST',
-          body: JSON.stringify({ metricName }),
+          body: JSON.stringify({ metricName, datasetName }),
         }),
 
   listWorkflows: () =>
-    isOfflineDemoSandbox()
+    isGuestPreviewActive()
       ? Promise.resolve(offlineDemoApi.listWorkflows())
       : request<WorkflowDTO[]>('/workflows'),
 
@@ -298,7 +316,7 @@ export const api = {
     }),
 
   listWorkspaceThreads: () =>
-    isOfflineDemoSandbox()
+    isGuestPreviewActive()
       ? Promise.resolve(offlineDemoApi.listWorkspaceThreads())
       : request<WorkspaceThreadEntryDTO[]>('/workspace/threads'),
 

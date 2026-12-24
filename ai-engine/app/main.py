@@ -51,6 +51,7 @@ class ClassifyRequest(BaseModel):
 class AnomalyRequest(BaseModel):
     company_id: str = Field(min_length=1)
     metric_name: str = "revenue"
+    dataset_name: str | None = None
     values: list[float] | None = None
     labels: list[str] | None = None
 
@@ -170,6 +171,7 @@ async def detect_anomalies(req: AnomalyRequest) -> dict[str, Any]:
     return run_anomaly_and_forecast(
         company_id=req.company_id,
         metric_name=req.metric_name,
+        dataset_name=req.dataset_name,
         values=req.values,
         labels=req.labels,
     )

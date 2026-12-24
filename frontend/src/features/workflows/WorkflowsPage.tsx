@@ -3,6 +3,7 @@ import {
   addEdge,
   Background,
   BackgroundVariant,
+  ControlButton,
   Controls,
   Handle,
   MiniMap,
@@ -14,22 +15,28 @@ import {
   type Edge,
   type Node,
   type NodeProps,
+  type ReactFlowInstance,
 } from '@xyflow/react';
 import {
   Bot,
   CheckCircle2,
   GitBranch,
+  Lock,
+  Maximize2,
+  Minus,
   Pause,
   Play,
   Plus,
   ShieldAlert,
   Sparkles,
   Trash2,
+  Unlock,
   Webhook,
   Zap,
 } from 'lucide-react';
 import type { Department, WorkflowDTO } from '@resolveai/shared-types';
 import { useAuth } from '../../app/AuthContext';
+import { useRequireAuth } from '../../app/GuestAuthContext';
 import { useTheme } from '../../app/ThemeContext';
 import { GroundednessBadge } from '../../components/StatusPrimitives';
 import { GlassButton } from '../../components/ui/GlassButton';
@@ -148,7 +155,11 @@ function buildGraphFromWorkflow(wf?: WorkflowDTO): {
       data: {
         kind: 'agent',
         title: `${deptLabel} Specialist Agent`,
-        subtitle: wf ? wf.promptTemplate.slice(0, 42) : 'Hybrid RAG + tool diagnostics',
+        subtitle: wf
+          ? wf.promptTemplate.length > 48
+            ? `${wf.promptTemplate.slice(0, 45)}...`
+            : wf.promptTemplate
+          : 'Hybrid RAG + tool diagnostics',
         status: 'idle',
       },
     },
@@ -208,6 +219,7 @@ function buildGraphFromWorkflow(wf?: WorkflowDTO): {
 
 export function WorkflowsPage({ onDataMutated }: { onDataMutated: () => void }) {
   const { user } = useAuth();
+  const { isGuest, requireAuth } = useRequireAuth();
   const { theme } = useTheme();
   const [workflows, setWorkflows] = useState<WorkflowDTO[]>([]);
   const [selectedWfId, setSelectedWfId] = useState<string | null>(null);
@@ -224,6 +236,11 @@ export function WorkflowsPage({ onDataMutated }: { onDataMutated: () => void }) 
   const [error, setError] = useState<string | null>(null);
   const [lastOutput, setLastOutput] = useState<string | null>(null);
   const [selectedNode, setSelectedNode] = useState<Node<WorkflowNodeData> | null>(null);
+  const [rfInstance, setRfInstance] = useState<ReactFlowInstance<
+    Node<WorkflowNodeData>,
+    Edge
+  > | null>(null);
+  const [isLocked, setIsLocked] = useState(false);
 
   const initialGraph = buildGraphFromWorkflow();
   const [nodes, setNodes, onNodesChange] = useNodesState<Node<WorkflowNodeData>>(initialGraph.nodes);
@@ -303,32 +320,52 @@ export function WorkflowsPage({ onDataMutated }: { onDataMutated: () => void }) 
   };
 
   const handleRun = async (id: string) => {
-    setError(null);
-    setBusyId(id);
-    setNodes((prev) => prev.map((n) => ({ ...n, data: { ...n.data, status: 'running' } })));
-    try {
-      const res = await api.runWorkflow(id);
-      setLastOutput(res.solveResult.answer);
-      setNodes((prev) => prev.map((n) => ({ ...n, data: { ...n.data, status: 'completed' } })));
-      await loadWorkflows();
-      onDataMutated();
-    } catch (err) {
-      setNodes((prev) => prev.map((n) => ({ ...n, data: { ...n.data, status: 'idle' } })));
-      setError(err instanceof ApiClientError ? err.message : 'Workflow execution failed');
-    } finally {
-      setBusyId(null);
-    }
+    requireAuth({
+      actionLabel: 'Execute Automated Workflow',
+      message: 'Sign in to execute automated workflows.',
+      confirmAfterAuth: true,
+      pendingAction: async () => {
+        setError(null);
+        setBusyId(id);
+        setNodes((prev) => prev.map((n) => ({ ...n, data: { ...n.data, status: 'running' } })));
+        try {
+          const res = await api.runWorkflow(id);
+          setLastOutput(res.solveResult.answer);
+          setNodes((prev) => prev.map((n) => ({ ...n, data: { ...n.data, status: 'completed' } })));
+          await loadWorkflows();
+          onDataMutated();
+        } catch (err) {
+          setNodes((prev) => prev.map((n) => ({ ...n, data: { ...n.data, status: 'idle' } })));
+          setError(err instanceof ApiClientError ? err.message : 'Workflow execution failed');
+        } finally {
+          setBusyId(null);
+        }
+      },
+    });
   };
 
   const handleToggle = async (wf: WorkflowDTO) => {
-    await api.toggleWorkflow(wf.id, !wf.isActive);
-    await loadWorkflows();
+    requireAuth({
+      actionLabel: 'Toggle Workflow',
+      message: 'Sign in to manage automated workflows.',
+      pendingAction: async () => {
+        await api.toggleWorkflow(wf.id, !wf.isActive);
+        await loadWorkflows();
+      },
+    });
   };
 
   const handleDelete = async (id: string) => {
-    await api.deleteWorkflow(id);
-    if (selectedWfId === id) setSelectedWfId(null);
-    await loadWorkflows();
+    requireAuth({
+      actionLabel: 'Delete Workflow',
+      message: 'Sign in to manage automated workflows.',
+      confirmAfterAuth: true,
+      pendingAction: async () => {
+        await api.deleteWorkflow(id);
+        if (selectedWfId === id) setSelectedWfId(null);
+        await loadWorkflows();
+      },
+    });
   };
 
   const activeWorkflow = workflows.find((w) => w.id === selectedWfId);
@@ -355,7 +392,7 @@ export function WorkflowsPage({ onDataMutated }: { onDataMutated: () => void }) 
         </div>
 
         <div className="flex items-center gap-2">
-          {activeWorkflow && canManage && (
+          {activeWorkflow && (canManage || isGuest) && (
             <GlassButton
               variant="secondary"
               size="sm"
@@ -367,8 +404,18 @@ export function WorkflowsPage({ onDataMutated }: { onDataMutated: () => void }) 
               {busyId === activeWorkflow.id ? 'Executing...' : 'Run Selected'}
             </GlassButton>
           )}
-          {canManage && (
-            <GlassButton variant="primary" size="sm" onClick={() => setCreateModalOpen(true)}>
+          {(canManage || isGuest) && (
+            <GlassButton
+              variant="primary"
+              size="sm"
+              onClick={() =>
+                requireAuth({
+                  actionLabel: 'Create Automated Workflow',
+                  message: 'Sign in to create and execute automated workflows.',
+                  pendingAction: () => setCreateModalOpen(true),
+                })
+              }
+            >
               <Plus className="h-3.5 w-3.5" />
               New Workflow
             </GlassButton>
@@ -389,12 +436,22 @@ export function WorkflowsPage({ onDataMutated }: { onDataMutated: () => void }) 
           <ReactFlow
             nodes={nodes}
             edges={edges}
+            onInit={setRfInstance}
             onNodesChange={onNodesChange}
             onEdgesChange={onEdgesChange}
             onConnect={onConnect}
             onNodeClick={(_e, node) => setSelectedNode(node)}
             nodeTypes={nodeTypes}
+            nodesDraggable={!isLocked}
+            nodesConnectable={!isLocked}
+            elementsSelectable={!isLocked}
+            minZoom={0.25}
+            maxZoom={2.5}
+            zoomOnScroll
+            zoomOnPinch
+            panOnDrag
             fitView
+            fitViewOptions={{ padding: 0.24, duration: 280 }}
           >
             <Background
               variant={BackgroundVariant.Dots}
@@ -402,8 +459,39 @@ export function WorkflowsPage({ onDataMutated }: { onDataMutated: () => void }) 
               size={1}
               color={theme === 'dark' ? 'rgba(245,247,250,0.12)' : 'rgba(15,23,42,0.14)'}
             />
-            <Controls />
+            <Controls showZoom={false} showFitView={false} showInteractive={false}>
+              <ControlButton
+                title="Zoom in"
+                aria-label="Zoom in"
+                onClick={() => void rfInstance?.zoomIn({ duration: 220 })}
+              >
+                <Plus className="h-3.5 w-3.5" />
+              </ControlButton>
+              <ControlButton
+                title="Zoom out"
+                aria-label="Zoom out"
+                onClick={() => void rfInstance?.zoomOut({ duration: 220 })}
+              >
+                <Minus className="h-3.5 w-3.5" />
+              </ControlButton>
+              <ControlButton
+                title="Fit view"
+                aria-label="Fit view"
+                onClick={() => void rfInstance?.fitView({ padding: 0.24, duration: 300 })}
+              >
+                <Maximize2 className="h-3.5 w-3.5" />
+              </ControlButton>
+              <ControlButton
+                title={isLocked ? 'Unlock graph' : 'Lock graph'}
+                aria-label={isLocked ? 'Unlock graph' : 'Lock graph'}
+                onClick={() => setIsLocked((v) => !v)}
+              >
+                {isLocked ? <Lock className="h-3.5 w-3.5" /> : <Unlock className="h-3.5 w-3.5" />}
+              </ControlButton>
+            </Controls>
             <MiniMap
+              pannable
+              zoomable
               nodeColor={(n) => NODE_STYLES[(n.data as WorkflowNodeData)?.kind ?? 'agent'].color}
               maskColor={theme === 'dark' ? 'rgba(7,9,15,0.65)' : 'rgba(245,247,250,0.65)'}
             />

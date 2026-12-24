@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { FileText, Plus, Search, Trash2, Upload } from 'lucide-react';
 import type { Department, DocumentMetaDTO } from '@resolveai/shared-types';
 import { useAuth } from '../../app/AuthContext';
+import { useRequireAuth } from '../../app/GuestAuthContext';
 import { GlassButton } from '../../components/ui/GlassButton';
 import { GlassDropdown } from '../../components/ui/GlassDropdown';
 import { GlassModal } from '../../components/ui/GlassModal';
@@ -11,6 +12,7 @@ import { formatBytes, formatDepartment } from '../../lib/formatters';
 
 export function DocumentsPage() {
   const { user } = useAuth();
+  const { isGuest, requireAuth } = useRequireAuth();
   const [docs, setDocs] = useState<DocumentMetaDTO[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
@@ -39,6 +41,9 @@ export function DocumentsPage() {
 
   const handleUpload = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!requireAuth({ actionLabel: 'Upload Document', message: 'Sign in to upload your documents.' })) {
+      return;
+    }
     if (!file) return;
     setError(null);
     setSubmitting(true);
@@ -98,8 +103,18 @@ export function DocumentsPage() {
           </div>
         </div>
 
-        {canManage && (
-          <GlassButton variant="primary" size="sm" onClick={() => setUploadOpen(true)}>
+        {(canManage || isGuest) && (
+          <GlassButton
+            variant="primary"
+            size="sm"
+            onClick={() => {
+              requireAuth({
+                actionLabel: 'Upload Document',
+                message: 'Sign in to upload your documents.',
+                pendingAction: () => setUploadOpen(true),
+              });
+            }}
+          >
             <Plus className="h-3.5 w-3.5" />
             Upload Document
           </GlassButton>

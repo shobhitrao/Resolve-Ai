@@ -8,6 +8,7 @@ import type {
   TaskPriority,
   TaskStatus,
 } from '@resolveai/shared-types';
+import { useRequireAuth } from '../../app/GuestAuthContext';
 import {
   GroundednessBadge,
   PriorityLabel,
@@ -21,6 +22,7 @@ import { ApiClientError, api } from '../../lib/api';
 import { formatAgent, formatDepartment, formatRelativeTime } from '../../lib/formatters';
 
 export function TasksPage({ onDataMutated }: { onDataMutated: () => void }) {
+  const { requireAuth } = useRequireAuth();
   const [tasks, setTasks] = useState<TaskDTO[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -80,13 +82,19 @@ export function TasksPage({ onDataMutated }: { onDataMutated: () => void }) {
   };
 
   const handleStatusChange = async (id: string, status: TaskStatus) => {
-    try {
-      await api.updateTask(id, { status });
-      await loadTasks();
-      onDataMutated();
-    } catch (err) {
-      setError(err instanceof ApiClientError ? err.message : 'Unable to update task');
-    }
+    requireAuth({
+      actionLabel: 'Update Task Status',
+      message: 'Sign in to create or update tasks.',
+      pendingAction: async () => {
+        try {
+          await api.updateTask(id, { status });
+          await loadTasks();
+          onDataMutated();
+        } catch (err) {
+          setError(err instanceof ApiClientError ? err.message : 'Unable to update task');
+        }
+      },
+    });
   };
 
   const filtered = tasks.filter((t) => {
@@ -130,7 +138,17 @@ export function TasksPage({ onDataMutated }: { onDataMutated: () => void }) {
           </div>
         </div>
 
-        <GlassButton variant="primary" size="sm" onClick={() => setModalOpen(true)}>
+        <GlassButton
+          variant="primary"
+          size="sm"
+          onClick={() =>
+            requireAuth({
+              actionLabel: 'Create Operational Task',
+              message: 'Sign in to create or update tasks.',
+              pendingAction: () => setModalOpen(true),
+            })
+          }
+        >
           <Plus className="h-3.5 w-3.5" />
           New Task
         </GlassButton>

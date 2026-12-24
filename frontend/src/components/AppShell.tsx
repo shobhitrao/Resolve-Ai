@@ -28,6 +28,7 @@ import {
 } from 'lucide-react';
 import type { UserRole } from '@resolveai/shared-types';
 import { useAuth } from '../app/AuthContext';
+import { useRequireAuth } from '../app/GuestAuthContext';
 import { useTheme } from '../app/ThemeContext';
 import { formatDepartment, formatRole } from '../lib/formatters';
 import { BrandLogo } from './ui/BrandLogo';
@@ -107,6 +108,7 @@ export function AppShell({
   children: React.ReactNode;
 }) {
   const { user, company, socketConnected, logout } = useAuth();
+  const { isGuest, openAuthModal } = useRequireAuth();
   const { theme, toggleTheme } = useTheme();
   const [collapsed, setCollapsed] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -201,7 +203,7 @@ export function AppShell({
             <BrandLogo
               size="sm"
               showWordmark={!isCompact}
-              subtitle={!isCompact ? (company?.name ?? 'Enterprise Tenant') : undefined}
+              subtitle={!isCompact ? (company?.name ?? 'ResolveAI Preview') : undefined}
             />
           </button>
 
@@ -305,10 +307,14 @@ export function AppShell({
             <span className="inline-flex items-center gap-1.5 font-mono-tabular text-[var(--text-secondary)]">
               <span
                 className={`h-1.5 w-1.5 rounded-full ${
-                  socketConnected ? 'bg-[var(--status-success)]' : 'bg-[var(--text-muted)]'
+                  isGuest
+                    ? 'bg-[var(--accent-primary)]'
+                    : socketConnected
+                      ? 'bg-[var(--status-success)]'
+                      : 'bg-[var(--text-muted)]'
                 }`}
               />
-              {socketConnected ? 'Live' : 'Connecting'}
+              {isGuest ? 'Preview' : socketConnected ? 'Live' : 'Connecting'}
             </span>
           </div>
         )}
@@ -325,22 +331,36 @@ export function AppShell({
               className="min-w-0 cursor-pointer text-left focus-visible:outline-none"
             >
               <div className="truncate text-xs font-medium text-[var(--text-primary)]">
-                {user?.name}
+                {user?.name ?? 'Guest Visitor'}
               </div>
               <div className="truncate text-[11px] text-[var(--text-muted)]">
-                {user ? `${formatRole(user.role)} · ${formatDepartment(user.department)}` : ''}
+                {user
+                  ? `${formatRole(user.role)} · ${formatDepartment(user.department)}`
+                  : 'Preview Mode · Read-only'}
               </div>
             </button>
           )}
-          <button
-            type="button"
-            onClick={logout}
-            title="Sign out"
-            aria-label="Sign out"
-            className="cursor-pointer rounded-lg p-1.5 text-[var(--text-muted)] transition-colors hover:bg-[var(--border-hairline)] hover:text-[var(--status-error)] focus-visible:outline-none"
-          >
-            <LogOut className="h-4 w-4" strokeWidth={1.6} />
-          </button>
+          {isGuest ? (
+            <button
+              type="button"
+              onClick={() => openAuthModal('login', 'Sign in to access your workspace and save your work.')}
+              title="Sign in"
+              aria-label="Sign in"
+              className="cursor-pointer rounded-lg bg-[var(--accent-primary)] px-2.5 py-1 text-[11px] font-medium text-white transition-colors hover:bg-[var(--accent-primary-hover)] focus-visible:outline-none"
+            >
+              {isCompact ? 'In' : 'Sign In'}
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={logout}
+              title="Sign out"
+              aria-label="Sign out"
+              className="cursor-pointer rounded-lg p-1.5 text-[var(--text-muted)] transition-colors hover:bg-[var(--border-hairline)] hover:text-[var(--status-error)] focus-visible:outline-none"
+            >
+              <LogOut className="h-4 w-4" strokeWidth={1.6} />
+            </button>
+          )}
         </div>
       </div>
     </div>
@@ -420,7 +440,40 @@ export function AppShell({
           </div>
 
           <div className="flex items-center gap-2">
-            {isDemo && (
+            {isGuest && (
+              <div className="flex items-center gap-2">
+                <span className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--accent-primary)]/30 bg-[var(--accent-primary)]/12 px-2.5 py-1 text-xs font-medium text-[var(--accent-primary)]">
+                  <span className="h-1.5 w-1.5 rounded-full bg-[var(--accent-primary)]" />
+                  Preview Mode
+                </span>
+                <button
+                  type="button"
+                  onClick={() =>
+                    openAuthModal(
+                      'login',
+                      'Sign in to your ResolveAI workspace to unlock all actions.',
+                    )
+                  }
+                  className="h-8 cursor-pointer rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 text-xs font-medium text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-surface-subtle)]"
+                >
+                  Login
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    openAuthModal(
+                      'register',
+                      'Create a free workspace to upload documents and run live AI agents.',
+                    )
+                  }
+                  className="hidden h-8 cursor-pointer items-center rounded-xl bg-[var(--accent-primary)] px-3 text-xs font-medium text-white transition-colors hover:bg-[var(--accent-primary-hover)] sm:inline-flex"
+                >
+                  Sign Up
+                </button>
+              </div>
+            )}
+
+            {!isGuest && isDemo && (
               <div className="flex items-center gap-2">
                 <span className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--accent-primary)]/30 bg-[var(--accent-primary)]/12 px-2.5 py-1 text-xs font-medium text-[var(--accent-primary)]">
                   <span className="h-1.5 w-1.5 rounded-full bg-[var(--accent-primary)]" />

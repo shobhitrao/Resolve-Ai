@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Database, FileText, FolderDown, Sparkles, Trash2, Upload } from 'lucide-react';
 import type { Department, DocumentMetaDTO } from '@resolveai/shared-types';
 import { useAuth } from '../../app/AuthContext';
+import { useRequireAuth } from '../../app/GuestAuthContext';
 import { GlassButton } from '../../components/ui/GlassButton';
 import { GlassDropdown } from '../../components/ui/GlassDropdown';
 import { GlassSurface } from '../../components/ui/GlassSurface';
@@ -11,6 +12,7 @@ import type { NavRoute } from '../../components/AppShell';
 
 export function KnowledgePage({ onNavigate }: { onNavigate?: (route: NavRoute) => void }) {
   const { user } = useAuth();
+  const { isGuest, requireAuth } = useRequireAuth();
   const [docs, setDocs] = useState<DocumentMetaDTO[]>([]);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [department, setDepartment] = useState<Department>('it');
@@ -32,6 +34,9 @@ export function KnowledgePage({ onNavigate }: { onNavigate?: (route: NavRoute) =
 
   const handleUpload = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!requireAuth({ actionLabel: 'Upload Knowledge Source', message: 'Sign in to upload your documents.' })) {
+      return;
+    }
     if (!selectedFile) return;
     setError(null);
     setSubmitting(true);
@@ -47,16 +52,23 @@ export function KnowledgePage({ onNavigate }: { onNavigate?: (route: NavRoute) =
   };
 
   const handleSeedPack = async () => {
-    setError(null);
-    setSeeding(true);
-    try {
-      await api.seedSampleDocuments();
-      await loadDocs();
-    } catch (err) {
-      setError(err instanceof ApiClientError ? err.message : 'Unable to seed sample pack');
-    } finally {
-      setSeeding(false);
-    }
+    requireAuth({
+      actionLabel: 'Load Sample Enterprise Pack',
+      message: 'Sign in to index documents into your workspace.',
+      confirmAfterAuth: true,
+      pendingAction: async () => {
+        setError(null);
+        setSeeding(true);
+        try {
+          await api.seedSampleDocuments();
+          await loadDocs();
+        } catch (err) {
+          setError(err instanceof ApiClientError ? err.message : 'Unable to seed sample pack');
+        } finally {
+          setSeeding(false);
+        }
+      },
+    });
   };
 
   const handleDelete = async (id: string) => {
@@ -103,7 +115,7 @@ export function KnowledgePage({ onNavigate }: { onNavigate?: (route: NavRoute) =
             </p>
           </div>
 
-          {!canUpload ? (
+          {!canUpload && !isGuest ? (
             <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface-subtle)] p-3 text-xs text-[var(--text-muted)]">
               Managers and Company Admins can upload and index company documents.
             </div>
@@ -136,6 +148,15 @@ export function KnowledgePage({ onNavigate }: { onNavigate?: (route: NavRoute) =
                     type="file"
                     required
                     accept=".pdf,.xlsx,.xls,.csv,.docx,.txt,.md"
+                    onClick={(e) => {
+                      if (isGuest) {
+                        e.preventDefault();
+                        requireAuth({
+                          actionLabel: 'Upload Document',
+                          message: 'Sign in to upload your documents.',
+                        });
+                      }
+                    }}
                     onChange={(e) => setSelectedFile(e.target.files?.[0] ?? null)}
                     className="mt-1.5 block w-full cursor-pointer rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface-subtle)] p-2 text-xs text-[var(--text-secondary)] file:mr-3 file:cursor-pointer file:rounded-lg file:border-0 file:bg-[var(--accent-primary)] file:px-3 file:py-1 file:text-xs file:font-medium file:text-white"
                   />

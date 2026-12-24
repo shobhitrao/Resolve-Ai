@@ -28,6 +28,7 @@ import type {
   WorkspaceThreadEntryDTO,
 } from '@resolveai/shared-types';
 import { useAuth } from '../../app/AuthContext';
+import { useRequireAuth } from '../../app/GuestAuthContext';
 import { ENTERPRISE_AGENTS } from '../../data/agentsCatalog';
 import {
   GroundednessBadge,
@@ -92,6 +93,7 @@ export function WorkspacePage({
   onDataMutated: () => void;
 }) {
   const { user, socket } = useAuth();
+  const { isGuest, requireAuth } = useRequireAuth();
   const [query, setQuery] = useState('');
   const [department, setDepartment] = useState<Department>(initialDepartment ?? 'general');
   const [selectedAgentId, setSelectedAgentId] = useState<string>(initialAgentId ?? 'master_agent');
@@ -190,13 +192,7 @@ export function WorkspacePage({
     }
   };
 
-  const handleSolve = async (e?: React.FormEvent) => {
-    e?.preventDefault();
-    if (!query.trim() || query.trim().length < 3) {
-      setError('Please enter at least 3 characters.');
-      return;
-    }
-
+  const executeSolve = async () => {
     setError(null);
     setApprovalDecisionMessage(null);
     setSolving(true);
@@ -237,6 +233,21 @@ export function WorkspacePage({
       setUploadingFile(false);
       setSolving(false);
     }
+  };
+
+  const handleSolve = async (e?: React.FormEvent) => {
+    e?.preventDefault();
+    if (!query.trim() || query.trim().length < 3) {
+      setError('Please enter at least 3 characters.');
+      return;
+    }
+
+    requireAuth({
+      actionLabel: 'Run Verified AI Analysis',
+      message: 'Sign in to run an AI analysis.',
+      confirmAfterAuth: true,
+      pendingAction: executeSolve,
+    });
   };
 
   const handleInlineApproval = async (decision: 'approved' | 'rejected') => {
@@ -483,13 +494,19 @@ export function WorkspacePage({
                   <GlassButton
                     variant="ghost"
                     size="sm"
-                    disabled={!canUploadDocs}
+                    disabled={!canUploadDocs && !isGuest}
                     title={
-                      canUploadDocs
+                      canUploadDocs || isGuest
                         ? 'Attach & index file to workspace knowledge base'
                         : 'Manager or Admin role required to index documents'
                     }
-                    onClick={() => fileInputRef.current?.click()}
+                    onClick={() => {
+                      requireAuth({
+                        actionLabel: 'Attach Document',
+                        message: 'Sign in to upload your documents.',
+                        pendingAction: () => fileInputRef.current?.click(),
+                      });
+                    }}
                   >
                     <Paperclip className="h-3.5 w-3.5" />
                     Attach File

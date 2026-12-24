@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Check, CheckSquare, X } from 'lucide-react';
 import type { ApprovalDTO, ApprovalStatus } from '@resolveai/shared-types';
 import { useAuth } from '../../app/AuthContext';
+import { useRequireAuth } from '../../app/GuestAuthContext';
 import { ApprovalStatusPill, GroundednessBadge } from '../../components/StatusPrimitives';
 import { GlassButton } from '../../components/ui/GlassButton';
 import { EmptyState, LoadingSkeleton } from '../../components/ui/States';
@@ -10,6 +11,7 @@ import { formatAgent } from '../../lib/formatters';
 
 export function ApprovalsPage({ onDataMutated }: { onDataMutated: () => void }) {
   const { user } = useAuth();
+  const { isGuest, requireAuth } = useRequireAuth();
   const [approvals, setApprovals] = useState<ApprovalDTO[]>([]);
   const [filter, setFilter] = useState<'all' | ApprovalStatus>('all');
   const [notes, setNotes] = useState<Record<string, string>>({});
@@ -34,20 +36,27 @@ export function ApprovalsPage({ onDataMutated }: { onDataMutated: () => void }) 
   }, []);
 
   const handleReview = async (id: string, decision: 'approved' | 'rejected') => {
-    setError(null);
-    setBusyId(id);
-    try {
-      await api.reviewApproval(id, {
-        decision,
-        reviewNote: notes[id] || undefined,
-      });
-      await loadApprovals();
-      onDataMutated();
-    } catch (err) {
-      setError(err instanceof ApiClientError ? err.message : 'Unable to review action');
-    } finally {
-      setBusyId(null);
-    }
+    requireAuth({
+      actionLabel: `${decision === 'approved' ? 'Approve' : 'Reject'} Execution`,
+      message: 'Sign in to review and approve actions.',
+      confirmAfterAuth: true,
+      pendingAction: async () => {
+        setError(null);
+        setBusyId(id);
+        try {
+          await api.reviewApproval(id, {
+            decision,
+            reviewNote: notes[id] || undefined,
+          });
+          await loadApprovals();
+          onDataMutated();
+        } catch (err) {
+          setError(err instanceof ApiClientError ? err.message : 'Unable to review action');
+        } finally {
+          setBusyId(null);
+        }
+      },
+    });
   };
 
   const filtered = approvals.filter((a) => filter === 'all' || a.status === filter);
@@ -78,7 +87,7 @@ export function ApprovalsPage({ onDataMutated }: { onDataMutated: () => void }) 
         </span>
       </div>
 
-      {!canReview && (
+      {!canReview && !isGuest && (
         <div className="rounded-xl border border-[var(--status-warning)]/25 bg-[var(--status-warning)]/10 px-4 py-3 text-xs text-[var(--status-warning)]">
           Read-only view: Manager or Company Admin permissions are required to approve or reject
           agent actions.
@@ -124,7 +133,7 @@ export function ApprovalsPage({ onDataMutated }: { onDataMutated: () => void }) 
                 {JSON.stringify(item.payloadPreview, null, 2)}
               </pre>
 
-              {item.status === 'pending' && canReview && (
+              {item.status === 'pending' && (canReview || isGuest) && (
                 <div className="flex flex-col gap-3 border-t border-[var(--border-hairline)] pt-4 sm:flex-row sm:items-center">
                   <input
                     type="text"

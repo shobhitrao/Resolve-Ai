@@ -1,12 +1,14 @@
 import React, { useState } from 'react';
 import { Moon, Palette, Settings, Sun } from 'lucide-react';
 import { useAuth } from '../../app/AuthContext';
+import { useRequireAuth } from '../../app/GuestAuthContext';
 import { useTheme } from '../../app/ThemeContext';
 import { GlassButton } from '../../components/ui/GlassButton';
 import { ApiClientError, api } from '../../lib/api';
 
 export function SettingsPage() {
   const { user, company, refreshMe } = useAuth();
+  const { requireAuth } = useRequireAuth();
   const { theme, setTheme, reducedGlass, setReducedGlass } = useTheme();
   const [name, setName] = useState(company?.name ?? '');
   const [industry, setIndustry] = useState(company?.industry ?? '');
@@ -19,6 +21,14 @@ export function SettingsPage() {
 
   const handleSaveOrg = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (
+      !requireAuth({
+        actionLabel: 'Save Organization Settings',
+        message: 'Sign in to save workspace settings.',
+      })
+    ) {
+      return;
+    }
     if (!isAdmin) return;
     setSaving(true);
     setStatusMsg(null);

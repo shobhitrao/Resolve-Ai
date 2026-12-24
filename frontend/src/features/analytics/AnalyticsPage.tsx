@@ -8,14 +8,19 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import type { AnomalyReportDTO, ClassifyProblemDTO } from '@resolveai/shared-types';
+import type { AnomalyReportDTO, ClassifyProblemDTO, DocumentMetaDTO } from '@resolveai/shared-types';
+import { useRequireAuth } from '../../app/GuestAuthContext';
 import { GlassButton } from '../../components/ui/GlassButton';
+import { GlassDropdown } from '../../components/ui/GlassDropdown';
 import { ErrorState, LoadingSkeleton } from '../../components/ui/States';
 import { ApiClientError, api } from '../../lib/api';
 import { formatDepartment } from '../../lib/formatters';
 
 export function AnalyticsPage() {
+  const { requireAuth } = useRequireAuth();
   const [report, setReport] = useState<AnomalyReportDTO | null>(null);
+  const [datasets, setDatasets] = useState<DocumentMetaDTO[]>([]);
+  const [selectedDataset, setSelectedDataset] = useState<string>('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -25,11 +30,19 @@ export function AnalyticsPage() {
   const [classification, setClassification] = useState<ClassifyProblemDTO | null>(null);
   const [classifying, setClassifying] = useState(false);
 
-  const loadAnalytics = async () => {
+  const loadAnalytics = async (datasetName?: string) => {
     setError(null);
     setLoading(true);
     try {
-      const data = await api.getAnomalies();
+      const [data, docs] = await Promise.all([
+        api.getAnomalies(undefined, datasetName || undefined),
+        api.listDocuments().catch(() => [] as DocumentMetaDTO[]),
+      ]);
+      const csvDocs = docs.filter((d) => /\.(csv|xlsx)$/i.test(d.filename));
+      setDatasets(csvDocs);
+      if (!datasetName && data.source) {
+        setSelectedDataset(data.source);
+      }
       setReport(data);
     } catch (err) {
       setError(err instanceof ApiClientError ? err.message : 'Unable to reach ML Analytics Engine');
@@ -44,15 +57,21 @@ export function AnalyticsPage() {
 
   const handleClassify = async (e: React.FormEvent) => {
     e.preventDefault();
-    setClassifying(true);
-    try {
-      const res = await api.classifyProblem(sampleText);
-      setClassification(res);
-    } catch (err) {
-      setError(err instanceof ApiClientError ? err.message : 'Classification failed');
-    } finally {
-      setClassifying(false);
-    }
+    requireAuth({
+      actionLabel: 'Classify Problem (ML)',
+      message: 'Sign in to generate predictions.',
+      pendingAction: async () => {
+        setClassifying(true);
+        try {
+          const res = await api.classifyProblem(sampleText);
+          setClassification(res);
+        } catch (err) {
+          setError(err instanceof ApiClientError ? err.message : 'Classification failed');
+        } finally {
+          setClassifying(false);
+        }
+      },
+    });
   };
 
   const seriesPoints = report?.series ?? [];
@@ -127,9 +146,37 @@ export function AnalyticsPage() {
                       Actual series (blue) and 3-step predicted trajectory (purple dashed)
                     </p>
                   </div>
-                  <GlassButton variant="secondary" size="sm" onClick={() => void loadAnalytics()}>
-                    Refresh ML Run
-                  </GlassButton>
+                  <div className="flex flex-wrap items-center gap-2">
+                    {datasets.length > 0 && (
+                      <div className="w-56">
+                        <GlassDropdown
+                          value={selectedDataset}
+                          onChange={(val) => {
+                            setSelectedDataset(val);
+                            void loadAnalytics(val);
+                          }}
+                          options={datasets.map((d) => ({
+                            value: d.filename,
+                            label: d.filename,
+                          }))}
+                        />
+                      </div>
+                    )}
+                    <GlassButton
+                      variant="secondary"
+                      size="sm"
+                      onClick={() => {
+                        requireAuth({
+                          actionLabel: 'Refresh ML Prediction',
+                          message: 'Sign in to generate predictions.',
+                          confirmAfterAuth: true,
+                          pendingAction: () => loadAnalytics(selectedDataset),
+                        });
+                      }}
+                    >
+                      Refresh ML Run
+                    </GlassButton>
+                  </div>
                 </div>
 
                 <div className="mt-6 h-72 w-full">

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Blocks, CheckCircle2, ExternalLink, Settings2, Webhook } from 'lucide-react';
+import { useRequireAuth } from '../../app/GuestAuthContext';
 import { GlassButton } from '../../components/ui/GlassButton';
 import { GlassModal } from '../../components/ui/GlassModal';
 import { GlassSurface } from '../../components/ui/GlassSurface';
@@ -66,17 +67,24 @@ const INITIAL_CONNECTORS: ConnectorItem[] = [
 ];
 
 export function IntegrationsPage({ onNavigate }: { onNavigate: (route: NavRoute) => void }) {
+  const { requireAuth } = useRequireAuth();
   const [connectors, setConnectors] = useState<ConnectorItem[]>(INITIAL_CONNECTORS);
   const [activeConnector, setActiveConnector] = useState<ConnectorItem | null>(null);
   const [webhookInput, setWebhookInput] = useState('');
 
   const handleSaveConnector = () => {
     if (!activeConnector) return;
-    setConnectors((prev) =>
-      prev.map((c) => (c.id === activeConnector.id ? { ...c, status: 'connected' } : c)),
-    );
-    setActiveConnector(null);
-    setWebhookInput('');
+    requireAuth({
+      actionLabel: `Connect ${activeConnector.name}`,
+      message: 'Sign in to connect external integrations.',
+      pendingAction: () => {
+        setConnectors((prev) =>
+          prev.map((c) => (c.id === activeConnector.id ? { ...c, status: 'connected' } : c)),
+        );
+        setActiveConnector(null);
+        setWebhookInput('');
+      },
+    });
   };
 
   return (

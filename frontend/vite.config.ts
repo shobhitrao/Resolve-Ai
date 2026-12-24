@@ -8,6 +8,9 @@ export default defineConfig({
     rollupOptions: {
       output: {
         manualChunks(id) {
+          if (id.includes('node_modules/react/') || id.includes('node_modules/react-dom/')) {
+            return 'vendor-react';
+          }
           if (id.includes('node_modules/recharts') || id.includes('node_modules/d3-')) {
             return 'charts';
           }
@@ -17,8 +20,11 @@ export default defineConfig({
           if (id.includes('node_modules/framer-motion')) {
             return 'motion';
           }
-          if (id.includes('node_modules/socket.io-client') || id.includes('node_modules/lucide-react')) {
-            return 'realtime';
+          if (id.includes('node_modules/socket.io-client')) {
+            return 'socket';
+          }
+          if (id.includes('node_modules/lucide-react')) {
+            return 'icons';
           }
           return undefined;
         },

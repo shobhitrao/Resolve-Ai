@@ -8,6 +8,7 @@ import {
 } from 'lucide-react';
 import type { AgentId, Department, TaskDTO } from '@resolveai/shared-types';
 import { useAuth } from '../../app/AuthContext';
+import { useRequireAuth } from '../../app/GuestAuthContext';
 import { ENTERPRISE_AGENTS, type AgentProfile } from '../../data/agentsCatalog';
 import { GlassButton } from '../../components/ui/GlassButton';
 import { GlassModal } from '../../components/ui/GlassModal';
@@ -22,6 +23,7 @@ export function AgentsPage({
   onLaunchInWorkspace: (agentId: string, department: Department) => void;
 }) {
   const { user, company, refreshMe } = useAuth();
+  const { requireAuth } = useRequireAuth();
   const [tasks, setTasks] = useState<TaskDTO[]>([]);
   const [engineReachable, setEngineReachable] = useState<boolean>(false);
   const [enabledAgents, setEnabledAgents] = useState<AgentId[]>(company?.enabledAgents ?? []);
@@ -50,6 +52,14 @@ export function AgentsPage({
   }, []);
 
   const toggleAgentEnabled = async (agent: AgentProfile) => {
+    if (
+      !requireAuth({
+        actionLabel: 'Configure AI Agent',
+        message: 'Sign in to configure AI agents.',
+      })
+    ) {
+      return;
+    }
     if (!isAdmin) return;
     setSavingId(agent.id);
     setError(null);

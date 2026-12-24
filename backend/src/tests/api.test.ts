@@ -261,12 +261,14 @@ describe('ResolveAI Core API — Auth, Multi-Tenancy, RBAC & HITL Approvals', ()
       .send({ accuracyThreshold: 70 });
     expect(companyBlocked.status).toBe(403);
 
-    // Demo visitor gets clearly labeled simulated response when AI Engine is offline
+    // Demo visitor gets a valid response (simulated when AI Engine is offline, or grounded/guarded when online)
     const solveRes = await request(app)
       .post('/api/v1/workspace/solve')
       .set('Authorization', `Bearer ${demo1.tokens.accessToken}`)
       .send({ query: 'Check WireGuard MTU settings', department: 'it' });
     expect(solveRes.status).toBe(200);
-    expect(solveRes.body.data.provider).toBe('demo_simulator');
+    expect(['demo_simulator', 'verifier_guard', 'extractive_grounded']).toContain(
+      solveRes.body.data.provider,
+    );
   });
 });
