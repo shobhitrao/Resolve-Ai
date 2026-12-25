@@ -273,13 +273,17 @@ export function OverviewPage({
                   tickLine={false}
                 />
                 <Tooltip
+                  cursor={{ fill: 'rgba(88, 139, 255, 0.08)', radius: 8 }}
                   contentStyle={{
                     backgroundColor: 'var(--bg-surface-elevated)',
                     borderColor: 'var(--border-strong)',
                     borderRadius: '12px',
                     color: 'var(--text-primary)',
                     fontSize: '12px',
+                    boxShadow: 'var(--glass-shadow)',
                   }}
+                  labelStyle={{ color: 'var(--text-primary)', fontWeight: 600, marginBottom: '2px' }}
+                  itemStyle={{ color: 'var(--text-secondary)' }}
                 />
                 <Bar dataKey="verifiedRate" name="Verified %" radius={[6, 6, 0, 0]}>
                   {chartSeries.map((entry) => (
@@ -339,13 +343,17 @@ export function OverviewPage({
                   tickLine={false}
                 />
                 <Tooltip
+                  cursor={{ stroke: 'rgba(146, 112, 255, 0.35)', strokeWidth: 1.5 }}
                   contentStyle={{
                     backgroundColor: 'var(--bg-surface-elevated)',
                     borderColor: 'var(--border-strong)',
                     borderRadius: '12px',
                     color: 'var(--text-primary)',
                     fontSize: '12px',
+                    boxShadow: 'var(--glass-shadow)',
                   }}
+                  labelStyle={{ color: 'var(--text-primary)', fontWeight: 600, marginBottom: '2px' }}
+                  itemStyle={{ color: 'var(--text-secondary)' }}
                 />
                 <Area
                   type="monotone"
